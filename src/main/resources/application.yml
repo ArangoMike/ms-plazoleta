@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: ms-plazoleta
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+server:
+  port: 8082
+
+app:
+  description: "Microservicio de plazoleta - restaurantes, platos y pedidos"
+  version: "1.0.0"
