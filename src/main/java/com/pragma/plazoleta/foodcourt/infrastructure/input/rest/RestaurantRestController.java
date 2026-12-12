@@ -24,8 +24,8 @@ public class RestaurantRestController {
     @Operation(summary = "Crear un Restaurante")
     @ApiResponse(responseCode = "201", description = "Restaurante creado", content = @Content)
     @ApiResponse(responseCode = "400", description = "datos inválidos o usuario no propietario", content = @Content)
-    @ApiResponse(responseCode = "400", description = "NIT duplicado", content = @Content)
-    @ApiResponse(responseCode = "400", description = "Usuarios caído", content = @Content)
+    @ApiResponse(responseCode = "409", description = "NIT duplicado", content = @Content)
+    @ApiResponse(responseCode = "503", description = "Usuarios caído", content = @Content)
     @PostMapping("/")
     public ResponseEntity<Void> createRestaurant(@Valid @RequestBody RestaurantRequestDto restaurantRequestDto) {
         restaurantHandler.createRestaurant(restaurantRequestDto);
