@@ -1,0 +1,34 @@
+package com.pragma.plazoleta.foodcourt.infrastructure.input.rest;
+
+import com.pragma.plazoleta.foodcourt.application.dto.request.RestaurantRequestDto;
+import com.pragma.plazoleta.foodcourt.application.handler.IRestaurantHandler;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/restaurants")
+@RequiredArgsConstructor
+public class RestaurantRestController {
+
+    private final IRestaurantHandler restaurantHandler;
+
+    @Operation(summary = "Crear un Restaurante")
+    @ApiResponse(responseCode = "201", description = "Restaurante creado", content = @Content)
+    @ApiResponse(responseCode = "400", description = "datos inválidos o usuario no propietario", content = @Content)
+    @ApiResponse(responseCode = "400", description = "NIT duplicado", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Usuarios caído", content = @Content)
+    @PostMapping("/")
+    public ResponseEntity<Void> createRestaurant(@Valid @RequestBody RestaurantRequestDto restaurantRequestDto) {
+        restaurantHandler.createRestaurant(restaurantRequestDto);
+        return new ResponseEntity<>(HttpStatus.CREATED);
+    }
+}

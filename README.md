@@ -39,7 +39,7 @@ Reporte de cobertura: `build/reports/jacoco/test/html/index.html`
 ## Decisiones técnicas
 - **Plazoleta depende de Usuarios (consulta de rol por HTTP); Usuarios nunca depende de Plazoleta.**
 - **PostgreSQL en lugar de MySQL:** el reto permite cualquiera de los dos. El cambio solo afecta la capa `infrastructure`, el dominio no depende del motor.
-- **Java 21 y Spring Boot 4.2:** versiones LTS/vigentes con soporte, en lugar de las del arquetipo base (Java 11, Boot 2.7).
+- **Java 21 y Spring Boot 4.2:** versiones LTS/vigentes con soporte.
 - **Credenciales por variables de entorno:** ningún secreto se versiona. `.env` está ignorado y `.env.example` sirve de plantilla.
 - **`open-in-view` desactivado:** la persistencia no se filtra hasta la capa web.
 

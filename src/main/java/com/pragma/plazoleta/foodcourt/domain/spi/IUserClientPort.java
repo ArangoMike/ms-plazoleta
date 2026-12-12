@@ -1,0 +1,9 @@
+package com.pragma.plazoleta.foodcourt.domain.spi;
+
+import com.pragma.plazoleta.foodcourt.domain.model.Role;
+
+import java.util.Optional;
+
+public interface IUserClientPort {
+    Optional<Role> findRoleByUserId(Long userId);
+}
