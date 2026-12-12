@@ -18,3 +18,6 @@ server:
 app:
   description: "Microservicio de plazoleta - restaurantes, platos y pedidos"
   version: "1.0.0"
+  clients:
+    users:
+      base-url: ${USERS_SERVICE_URL:http://localhost:8081}

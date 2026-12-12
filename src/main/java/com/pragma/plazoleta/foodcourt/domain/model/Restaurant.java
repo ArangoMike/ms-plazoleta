@@ -9,7 +9,13 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class ObjectModel {
+public class Restaurant {
     private Long id;
     private String name;
+    private String nit;
+    private String address;
+    private String phone;
+    private String logoUrl;
+    private Long ownerId;
 }
+
