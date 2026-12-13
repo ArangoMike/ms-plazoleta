@@ -7,10 +7,15 @@ import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.entity.RestaurantEn
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.mapper.IRestaurantEntityMapper;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaurantRepository;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+
+import java.util.Optional;
 
 @RequiredArgsConstructor
 public class RestaurantJpaAdapter implements IRestaurantPersistencePort {
+
+    private static final String UK_RESTAURANTS_NIT = "uk_restaurants_nit";
 
     private final IRestaurantRepository restaurantRepository;
     private final IRestaurantEntityMapper restaurantEntityMapper;
@@ -21,12 +26,26 @@ public class RestaurantJpaAdapter implements IRestaurantPersistencePort {
         try {
             return restaurantEntityMapper.toRestaurant(restaurantRepository.saveAndFlush(entity));
         } catch (DataIntegrityViolationException ex) {
-            throw new NitAlreadyExistsException();
+            if (isViolationOf(ex)) {
+                throw new NitAlreadyExistsException();
+            }
+            throw ex;
         }
     }
 
     @Override
     public boolean existsByNit(String nit) {
         return restaurantRepository.existsByNit(nit);
+    }
+
+    @Override
+    public Optional<Restaurant> findById(Long restaurantId) {
+        return restaurantRepository.findById(restaurantId)
+                .map(restaurantEntityMapper::toRestaurant);
+    }
+
+    private boolean isViolationOf(DataIntegrityViolationException ex) {
+        return ex.getCause() instanceof ConstraintViolationException violation
+                && RestaurantJpaAdapter.UK_RESTAURANTS_NIT.equalsIgnoreCase(violation.getConstraintName());
     }
 }
