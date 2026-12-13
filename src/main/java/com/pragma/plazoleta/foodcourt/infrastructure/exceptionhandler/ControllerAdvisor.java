@@ -1,16 +1,24 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.exceptionhandler;
 
+import com.pragma.plazoleta.foodcourt.domain.exception.CategoryNotFoundException;
+import com.pragma.plazoleta.foodcourt.domain.exception.DishNameAlreadyExistsException;
+import com.pragma.plazoleta.foodcourt.domain.exception.InvalidDishPriceException;
 import com.pragma.plazoleta.foodcourt.domain.exception.NitAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OwnerNotFoundException;
+import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotOwnerException;
+import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotRestaurantOwnerException;
 import com.pragma.plazoleta.foodcourt.infrastructure.exception.NoDataFoundException;
+import com.pragma.plazoleta.foodcourt.infrastructure.exception.UnauthenticatedUserException;
 import com.pragma.plazoleta.foodcourt.infrastructure.exception.UsersServiceUnavailableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -37,14 +45,47 @@ public class ControllerAdvisor {
         return ResponseEntity.badRequest().body(errors);
     }
 
-    @ExceptionHandler({OwnerNotFoundException.class, UserIsNotOwnerException.class})
-    public ResponseEntity<Map<String, String>> handleInvalidOwner(RuntimeException ex) {
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest()
+                .body(Collections.singletonMap(MESSAGE,
+                        "El cuerpo de la petición no es válido o tiene campos con un tipo incorrecto"));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.badRequest()
+                .body(Collections.singletonMap(MESSAGE,
+                        "El parámetro '" + ex.getName() + "' tiene un formato inválido"));
+    }
+
+    @ExceptionHandler({OwnerNotFoundException.class, UserIsNotOwnerException.class,
+            CategoryNotFoundException.class, InvalidDishPriceException.class})
+    public ResponseEntity<Map<String, String>> handleBadRequest(RuntimeException ex) {
         return ResponseEntity.badRequest()
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
     }
 
-    @ExceptionHandler(NitAlreadyExistsException.class)
-    public ResponseEntity<Map<String, String>> handleNitAlreadyExists(NitAlreadyExistsException ex) {
+    @ExceptionHandler(UnauthenticatedUserException.class)
+    public ResponseEntity<Map<String, String>> handleUnauthenticated(UnauthenticatedUserException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
+    }
+
+    @ExceptionHandler(UserIsNotRestaurantOwnerException.class)
+    public ResponseEntity<Map<String, String>> handleForbidden(UserIsNotRestaurantOwnerException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
+    }
+
+    @ExceptionHandler(RestaurantNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleRestaurantNotFound(RestaurantNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
+    }
+
+    @ExceptionHandler({NitAlreadyExistsException.class, DishNameAlreadyExistsException.class})
+    public ResponseEntity<Map<String, String>> handleConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
     }
