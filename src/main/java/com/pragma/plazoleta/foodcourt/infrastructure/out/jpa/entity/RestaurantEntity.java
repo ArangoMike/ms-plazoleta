@@ -7,7 +7,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "restaurants")
+@Table(name = "restaurants",
+        uniqueConstraints = @UniqueConstraint(name = "uk_restaurants_nit", columnNames = "nit"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -18,7 +19,7 @@ public class RestaurantEntity {
     private Long id;
     @Column(nullable = false, length = 100)
     private String name;
-    @Column(nullable = false, unique = true, length = 20)
+    @Column(nullable = false, length = 20)
     private String nit;
     @Column(nullable = false, length = 200)
     private String address;

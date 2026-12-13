@@ -17,5 +17,9 @@ public class Restaurant {
     private String phone;
     private String logoUrl;
     private Long ownerId;
+
+    public boolean isOwnedBy(Long userId) {
+        return ownerId != null && ownerId.equals(userId);
+    }
 }
 
