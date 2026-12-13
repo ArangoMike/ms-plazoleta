@@ -9,8 +9,15 @@ spring:
     password: ${DB_PASSWORD}
   jpa:
     open-in-view: false
+    defer-datasource-initialization: true
     hibernate:
       ddl-auto: update
+  sql:
+    init:
+      mode: always
+  jackson:
+    deserialization:
+      accept-float-as-int: false
 
 server:
   port: 8082
