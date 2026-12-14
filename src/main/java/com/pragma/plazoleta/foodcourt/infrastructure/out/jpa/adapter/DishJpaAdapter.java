@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.util.Optional;
+
 @RequiredArgsConstructor
 public class DishJpaAdapter implements IDishPersistencePort {
 
@@ -40,6 +42,12 @@ public class DishJpaAdapter implements IDishPersistencePort {
     @Override
     public boolean existsByRestaurantIdAndName(Long restaurantId, String name) {
         return dishRepository.existsByRestaurantIdAndNameIgnoreCase(restaurantId, name);
+    }
+
+    @Override
+    public Optional<Dish> findById(Long dishId) {
+        return dishRepository.findById(dishId)
+                .map(dishEntityMapper::toDish);
     }
 
     private boolean isViolationOf(DataIntegrityViolationException ex) {
