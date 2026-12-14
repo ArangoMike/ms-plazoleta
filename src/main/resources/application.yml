@@ -18,6 +18,7 @@ spring:
   jackson:
     deserialization:
       accept-float-as-int: false
+      fail-on-unknown-properties: true
 
 server:
   port: 8082
