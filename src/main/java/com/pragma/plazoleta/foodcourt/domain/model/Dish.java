@@ -22,4 +22,17 @@ public class Dish {
     public boolean hasValidPrice() {
         return price != null && price > 0;
     }
+
+    public boolean hasValidDescription() {
+        return description != null && !description.isBlank();
+    }
+
+    public void applyUpdate(DishUpdate update) {
+        if (update.price() != null) {
+            this.price = update.price();
+        }
+        if (update.description() != null) {
+            this.description = update.description().trim();
+        }
+    }
 }
