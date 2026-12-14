@@ -2,6 +2,9 @@ package com.pragma.plazoleta.foodcourt.infrastructure.exceptionhandler;
 
 import com.pragma.plazoleta.foodcourt.domain.exception.CategoryNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.DishNameAlreadyExistsException;
+import com.pragma.plazoleta.foodcourt.domain.exception.DishNotFoundException;
+import com.pragma.plazoleta.foodcourt.domain.exception.EmptyDishUpdateException;
+import com.pragma.plazoleta.foodcourt.domain.exception.InvalidDishDescriptionException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidDishPriceException;
 import com.pragma.plazoleta.foodcourt.domain.exception.NitAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OwnerNotFoundException;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -47,6 +51,12 @@ public class ControllerAdvisor {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        if (ex.getMostSpecificCause() instanceof UnrecognizedPropertyException unknownProperty) {
+            return ResponseEntity.badRequest()
+                    .body(Collections.singletonMap(MESSAGE,
+                            "El campo '" + unknownProperty.getPropertyName()
+                                    + "' no está permitido en esta petición"));
+        }
         return ResponseEntity.badRequest()
                 .body(Collections.singletonMap(MESSAGE,
                         "El cuerpo de la petición no es válido o tiene campos con un tipo incorrecto"));
@@ -60,7 +70,8 @@ public class ControllerAdvisor {
     }
 
     @ExceptionHandler({OwnerNotFoundException.class, UserIsNotOwnerException.class,
-            CategoryNotFoundException.class, InvalidDishPriceException.class})
+            CategoryNotFoundException.class, InvalidDishPriceException.class,
+            InvalidDishDescriptionException.class, EmptyDishUpdateException.class})
     public ResponseEntity<Map<String, String>> handleBadRequest(RuntimeException ex) {
         return ResponseEntity.badRequest()
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
@@ -78,8 +89,8 @@ public class ControllerAdvisor {
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
     }
 
-    @ExceptionHandler(RestaurantNotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleRestaurantNotFound(RestaurantNotFoundException ex) {
+    @ExceptionHandler({RestaurantNotFoundException.class, DishNotFoundException.class})
+    public ResponseEntity<Map<String, String>> handleNotFound(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
     }
