@@ -1,24 +1,29 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.configuration;
 
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateDishServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.ICreateEmployeeServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateRestaurantServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IUpdateDishServicePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IDishPersistencePort;
+import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IUserClientPort;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateDishUseCase;
+import com.pragma.plazoleta.foodcourt.domain.usecase.CreateEmployeeUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateRestaurantUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.UpdateDishUseCase;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.client.adapter.UserRestClientAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.CategoryJpaAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.DishJpaAdapter;
+import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.RestaurantEmployeeJpaAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.RestaurantJpaAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.mapper.IDishEntityMapper;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.mapper.IRestaurantEntityMapper;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.ICategoryRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IDishRepository;
+import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaurantEmployeeRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaurantRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.security.JwtAuthenticatedUserAdapter;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +39,7 @@ public class BeanConfiguration {
     private final IDishRepository dishRepository;
     private final IDishEntityMapper dishEntityMapper;
     private final ICategoryRepository categoryRepository;
+    private final IRestaurantEmployeeRepository restaurantEmployeeRepository;
     private final RestClient usersRestClient;
 
     @Bean
@@ -49,6 +55,11 @@ public class BeanConfiguration {
     @Bean
     public ICategoryPersistencePort categoryPersistencePort() {
         return new CategoryJpaAdapter(categoryRepository);
+    }
+
+    @Bean
+    public IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort() {
+        return new RestaurantEmployeeJpaAdapter(restaurantEmployeeRepository, restaurantRepository);
     }
 
     @Bean
@@ -76,5 +87,11 @@ public class BeanConfiguration {
     public IUpdateDishServicePort updateDishServicePort() {
         return new UpdateDishUseCase(dishPersistencePort(), restaurantPersistencePort(),
                 authenticatedUserPort());
+    }
+
+    @Bean
+    public ICreateEmployeeServicePort createEmployeeServicePort() {
+        return new CreateEmployeeUseCase(restaurantPersistencePort(), restaurantEmployeePersistencePort(),
+                userClientPort(), authenticatedUserPort());
     }
 }

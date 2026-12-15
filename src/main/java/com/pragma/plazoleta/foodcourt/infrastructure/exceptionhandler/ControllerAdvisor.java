@@ -9,6 +9,7 @@ import com.pragma.plazoleta.foodcourt.domain.exception.InvalidDishPriceException
 import com.pragma.plazoleta.foodcourt.domain.exception.NitAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundException;
+import com.pragma.plazoleta.foodcourt.domain.exception.UserAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotOwnerException;
 import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotRestaurantOwnerException;
 import com.pragma.plazoleta.foodcourt.infrastructure.exception.NoDataFoundException;
@@ -95,7 +96,8 @@ public class ControllerAdvisor {
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
     }
 
-    @ExceptionHandler({NitAlreadyExistsException.class, DishNameAlreadyExistsException.class})
+    @ExceptionHandler({NitAlreadyExistsException.class, DishNameAlreadyExistsException.class,
+            UserAlreadyExistsException.class})
     public ResponseEntity<Map<String, String>> handleConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
