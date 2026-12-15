@@ -21,9 +21,12 @@ public class RestaurantRestController {
 
     private final IRestaurantHandler restaurantHandler;
 
-    @Operation(summary = "Crear un Restaurante")
+    @Operation(summary = "Crear un restaurante",
+            description = "Solo un ADMINISTRADOR. El ownerId debe pertenecer a un usuario con rol PROPIETARIO.")
     @ApiResponse(responseCode = "201", description = "Restaurante creado", content = @Content)
-    @ApiResponse(responseCode = "400", description = "datos inválidos o usuario no propietario", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Datos inválidos o usuario no propietario", content = @Content)
+    @ApiResponse(responseCode = "401", description = "Token ausente, inválido o expirado", content = @Content)
+    @ApiResponse(responseCode = "403", description = "El usuario autenticado no es administrador", content = @Content)
     @ApiResponse(responseCode = "409", description = "NIT duplicado", content = @Content)
     @ApiResponse(responseCode = "503", description = "Usuarios caído", content = @Content)
     @PostMapping()
