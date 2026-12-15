@@ -20,7 +20,7 @@ import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.mapper.IRestaurantE
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.ICategoryRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IDishRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaurantRepository;
-import com.pragma.plazoleta.foodcourt.infrastructure.out.security.HeaderAuthenticatedUserAdapter;
+import com.pragma.plazoleta.foodcourt.infrastructure.out.security.JwtAuthenticatedUserAdapter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -58,7 +58,7 @@ public class BeanConfiguration {
 
     @Bean
     public IAuthenticatedUserPort authenticatedUserPort() {
-        return new HeaderAuthenticatedUserAdapter();
+        return new JwtAuthenticatedUserAdapter();
     }
 
     @Bean
