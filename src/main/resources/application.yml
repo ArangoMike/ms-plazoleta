@@ -29,3 +29,7 @@ app:
   clients:
     users:
       base-url: ${USERS_SERVICE_URL:http://localhost:8081}
+  security:
+    jwt:
+      issuer: ms-plazoleta-users
+      public-key: ${JWT_PUBLIC_KEY_LOCATION:file:keys/public.pem}
