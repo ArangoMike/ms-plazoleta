@@ -7,6 +7,7 @@ Gestiona la creación de Restaurantes, platos y pedidos.
 - Java 21 · Spring Boot 4.2 · Gradle 9
 - PostgreSQL 18 (Docker)
 - Spring Data JPA · MapStruct · Lombok
+- Spring Security · OAuth2 Resource Server (validación de JWT RS256)
 - OpenAPI / Swagger (springdoc)
 - JUnit 5 · Mockito · JaCoCo
 
@@ -16,25 +17,46 @@ Arquitectura hexagonal (puertos y adaptadores):
 ```
 domain/          → modelo, casos de uso y puertos (api / spi). Sin dependencias de frameworks.
 application/     → DTOs, handlers y mappers. Orquesta entre infraestructura y dominio.
-infrastructure/  → adaptadores: REST (entrada), JPA (salida), configuración.
+infrastructure/  → adaptadores: REST y seguridad (entrada), JPA, cliente HTTP de Usuarios y usuario autenticado (salida), configuración.
 ```
 
 ## Cómo correrlo
 **Requisitos:** JDK 21 y Docker Desktop.
 
 1. Copiar `.env.example` a `.env` y completar los valores.
-2. Levantar la base de datos:
+2. Copiar la llave pública de `ms-plazoleta-usuarios` (solo la pública, nunca la privada):
+   ```
+   mkdir keys
+   copy ..\ms-plazoleta-usuarios\keys\public.pem keys\public.pem
+   ```
+   La carpeta `keys/` está en `.gitignore`.
+3. Levantar la base de datos:
    ```
    docker compose up -d
    ```
-3. Compilar y ejecutar pruebas:
+4. Compilar y ejecutar pruebas:
    ```
    ./gradlew build
    ```
-4. Ejecutar la aplicación (`FoodCourtApplication`) y abrir:
+5. Ejecutar la aplicación (`FoodCourtApplication`) y abrir:
    http://localhost:8082/swagger-ui.html
 
 Reporte de cobertura: `build/reports/jacoco/test/html/index.html`
+
+## Autenticación
+Este servicio **no emite tokens**: el login se hace en `ms-plazoleta-usuarios` (`POST /api/v1/auth/login`). Aquí solo se valida el JWT recibido en `Authorization: Bearer <token>` (en Swagger, botón **Authorize**): firma con la llave pública, expiración y emisor (`ms-plazoleta-users`).
+
+| Endpoint | Acceso |
+|---|---|
+| `POST /api/v1/restaurants` | Solo `ADMIN` |
+| `POST /api/v1/restaurants/{restaurantId}/dishes` | Solo `OWNER`, y debe ser dueño del restaurante |
+| `PATCH /api/v1/dishes/{dishId}` | Solo `OWNER`, y debe ser dueño del restaurante del plato |
+| Swagger (`/swagger-ui.html`, `/v3/api-docs`) | Público |
+| Cualquier otro endpoint | Usuario autenticado |
+
+Respuestas: **401** si el token falta, es inválido o expiró; **403** si el rol no tiene permiso o el propietario no es dueño del restaurante.
+
+El usuario actual se obtiene del claim `sub` del token. Al consultar `ms-plazoleta-usuarios`, el token del usuario se reenvía en la petición.
 
 ## Decisiones técnicas
 - **Plazoleta depende de Usuarios (consulta de rol por HTTP); Usuarios nunca depende de Plazoleta.**
@@ -42,6 +64,8 @@ Reporte de cobertura: `build/reports/jacoco/test/html/index.html`
 - **Java 21 y Spring Boot 4.2:** versiones LTS/vigentes con soporte.
 - **Credenciales por variables de entorno:** ningún secreto se versiona. `.env` está ignorado y `.env.example` sirve de plantilla.
 - **`open-in-view` desactivado:** la persistencia no se filtra hasta la capa web.
+- **Solo llave pública (RS256):** este servicio verifica tokens pero no puede emitirlos; la llave privada vive únicamente en Usuarios. La validación es local, sin llamar a Usuarios en cada petición.
+- **Autorización en dos capas:** el rol se valida en la `SecurityFilterChain` (infraestructura); la propiedad del restaurante es regla de negocio y se valida en los casos de uso.
 
 ## Flujo de trabajo
 - Una rama por historia de usuario (`feature/HU-XX-descripcion`), integrada por Pull Request.
