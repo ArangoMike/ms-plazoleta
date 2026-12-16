@@ -49,6 +49,7 @@ Este servicio **no emite tokens**: el login se hace en `ms-plazoleta-usuarios` (
 | Endpoint | Acceso |
 |---|---|
 | `POST /api/v1/restaurants` | Solo `ADMIN` |
+| `GET /api/v1/restaurants?page=0&size=10` | Solo `CUSTOMER` |
 | `POST /api/v1/restaurants/{restaurantId}/dishes` | Solo `OWNER`, y debe ser dueño del restaurante |
 | `PATCH /api/v1/dishes/{dishId}` | Solo `OWNER`, y debe ser dueño del restaurante del plato |
 | `PATCH /api/v1/dishes/{dishId}/status` | Solo `OWNER`, y debe ser dueño del restaurante del plato |
