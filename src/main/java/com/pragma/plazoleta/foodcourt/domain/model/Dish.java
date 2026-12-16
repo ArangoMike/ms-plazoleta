@@ -27,6 +27,14 @@ public class Dish {
         return description != null && !description.isBlank();
     }
 
+    public boolean hasStatus(boolean expectedActive) {
+        return Boolean.valueOf(expectedActive).equals(active);
+    }
+
+    public void changeStatus(boolean active) {
+        this.active = active;
+    }
+
     public void applyUpdate(DishUpdate update) {
         if (update.price() != null) {
             this.price = update.price();

@@ -5,27 +5,20 @@ import com.pragma.plazoleta.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.EmptyDishUpdateException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidDishDescriptionException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidDishPriceException;
-import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundException;
-import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotRestaurantOwnerException;
 import com.pragma.plazoleta.foodcourt.domain.model.Dish;
 import com.pragma.plazoleta.foodcourt.domain.model.DishUpdate;
-import com.pragma.plazoleta.foodcourt.domain.model.Restaurant;
-import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
+import com.pragma.plazoleta.foodcourt.domain.service.RestaurantOwnershipValidator;
 import com.pragma.plazoleta.foodcourt.domain.spi.IDishPersistencePort;
-import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
 
 public class UpdateDishUseCase implements IUpdateDishServicePort {
 
     private final IDishPersistencePort dishPersistencePort;
-    private final IRestaurantPersistencePort restaurantPersistencePort;
-    private final IAuthenticatedUserPort authenticatedUserPort;
+    private final RestaurantOwnershipValidator restaurantOwnershipValidator;
 
     public UpdateDishUseCase(IDishPersistencePort dishPersistencePort,
-                             IRestaurantPersistencePort restaurantPersistencePort,
-                             IAuthenticatedUserPort authenticatedUserPort) {
+                             RestaurantOwnershipValidator restaurantOwnershipValidator) {
         this.dishPersistencePort = dishPersistencePort;
-        this.restaurantPersistencePort = restaurantPersistencePort;
-        this.authenticatedUserPort = authenticatedUserPort;
+        this.restaurantOwnershipValidator = restaurantOwnershipValidator;
     }
 
     @Override
@@ -34,7 +27,7 @@ public class UpdateDishUseCase implements IUpdateDishServicePort {
 
         Dish dish = dishPersistencePort.findById(dishId)
                 .orElseThrow(DishNotFoundException::new);
-        validateRequesterOwnsRestaurant(dish.getRestaurantId());
+        restaurantOwnershipValidator.validateRequesterOwns(dish.getRestaurantId());
 
         dish.applyUpdate(update);
         validateDish(dish);
@@ -45,14 +38,6 @@ public class UpdateDishUseCase implements IUpdateDishServicePort {
     private void validateHasChanges(DishUpdate update) {
         if (update == null || !update.hasChanges()) {
             throw new EmptyDishUpdateException();
-        }
-    }
-
-    private void validateRequesterOwnsRestaurant(Long restaurantId) {
-        Restaurant restaurant = restaurantPersistencePort.findById(restaurantId)
-                .orElseThrow(RestaurantNotFoundException::new);
-        if (!restaurant.isOwnedBy(authenticatedUserPort.getCurrentUserId())) {
-            throw new UserIsNotRestaurantOwnerException();
         }
     }
 

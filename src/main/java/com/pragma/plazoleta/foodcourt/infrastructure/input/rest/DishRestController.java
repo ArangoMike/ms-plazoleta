@@ -1,6 +1,7 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.input.rest;
 
 import com.pragma.plazoleta.foodcourt.application.dto.request.DishRequestDto;
+import com.pragma.plazoleta.foodcourt.application.dto.request.DishStatusRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.request.DishUpdateRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.DishResponseDto;
 import com.pragma.plazoleta.foodcourt.application.handler.IDishHandler;
@@ -53,5 +54,20 @@ public class DishRestController {
     public ResponseEntity<DishResponseDto> updateDish(@PathVariable Long dishId,
                                                       @Valid @RequestBody DishUpdateRequestDto dishUpdateRequestDto) {
         return ResponseEntity.ok(dishHandler.updateDish(dishId, dishUpdateRequestDto));
+    }
+
+    @Operation(summary = "Habilitar o deshabilitar un plato",
+            description = "Solo el PROPIETARIO del restaurante del plato. Un plato deshabilitado deja de "
+                    + "mostrarse a los clientes, pero no se elimina. La operación es idempotente: si el plato "
+                    + "ya está en el estado solicitado, se responde 200 sin cambios.")
+    @ApiResponse(responseCode = "200", description = "Estado del plato actualizado")
+    @ApiResponse(responseCode = "400", description = "Falta el campo active o el cuerpo es inválido", content = @Content)
+    @ApiResponse(responseCode = "401", description = "Token ausente, inválido o expirado", content = @Content)
+    @ApiResponse(responseCode = "403", description = "El usuario no es propietario o no es dueño del restaurante del plato", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Plato inexistente", content = @Content)
+    @PatchMapping("/dishes/{dishId}/status")
+    public ResponseEntity<DishResponseDto> changeDishStatus(@PathVariable Long dishId,
+                                                            @Valid @RequestBody DishStatusRequestDto dishStatusRequestDto) {
+        return ResponseEntity.ok(dishHandler.changeDishStatus(dishId, dishStatusRequestDto));
     }
 }

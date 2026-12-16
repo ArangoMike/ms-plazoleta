@@ -51,6 +51,7 @@ Este servicio **no emite tokens**: el login se hace en `ms-plazoleta-usuarios` (
 | `POST /api/v1/restaurants` | Solo `ADMIN` |
 | `POST /api/v1/restaurants/{restaurantId}/dishes` | Solo `OWNER`, y debe ser dueño del restaurante |
 | `PATCH /api/v1/dishes/{dishId}` | Solo `OWNER`, y debe ser dueño del restaurante del plato |
+| `PATCH /api/v1/dishes/{dishId}/status` | Solo `OWNER`, y debe ser dueño del restaurante del plato |
 | Swagger (`/swagger-ui.html`, `/v3/api-docs`) | Público |
 | Cualquier otro endpoint | Usuario autenticado |
 
@@ -66,6 +67,7 @@ El usuario actual se obtiene del claim `sub` del token. Al consultar `ms-plazole
 - **`open-in-view` desactivado:** la persistencia no se filtra hasta la capa web.
 - **Solo llave pública (RS256):** este servicio verifica tokens pero no puede emitirlos; la llave privada vive únicamente en Usuarios. La validación es local, sin llamar a Usuarios en cada petición.
 - **Autorización en dos capas:** el rol se valida en la `SecurityFilterChain` (infraestructura); la propiedad del restaurante es regla de negocio y se valida en los casos de uso.
+- **Habilitar/deshabilitar plato es borrado lógico:** el plato nunca se elimina de la base de datos (los pedidos históricos lo referencian); el campo `active` decide si se muestra a los clientes. El endpoint recibe el estado deseado (`{"active": false}`) en vez de "alternar", para que repetir la petición no cambie el resultado (idempotencia).
 
 ## Flujo de trabajo
 - Una rama por historia de usuario (`feature/HU-XX-descripcion`), integrada por Pull Request.

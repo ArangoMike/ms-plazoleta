@@ -7,17 +7,18 @@ import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundExcepti
 import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotRestaurantOwnerException;
 import com.pragma.plazoleta.foodcourt.domain.model.Dish;
 import com.pragma.plazoleta.foodcourt.domain.model.Restaurant;
+import com.pragma.plazoleta.foodcourt.domain.service.RestaurantOwnershipValidator;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -48,8 +49,15 @@ class CreateDishUseCaseTest {
     private ICategoryPersistencePort categoryPersistencePort;
     @Mock
     private IAuthenticatedUserPort authenticatedUserPort;
-    @InjectMocks
+
     private CreateDishUseCase createDishUseCase;
+
+    @BeforeEach
+    void setUp() {
+        RestaurantOwnershipValidator ownershipValidator =
+                new RestaurantOwnershipValidator(restaurantPersistencePort, authenticatedUserPort);
+        createDishUseCase = new CreateDishUseCase(dishPersistencePort, categoryPersistencePort, ownershipValidator);
+    }
 
     @Test
     void createDish_whenRequesterIsOwner_sendsCleanDishToPersistenceAndReturnsSavedOne() {
