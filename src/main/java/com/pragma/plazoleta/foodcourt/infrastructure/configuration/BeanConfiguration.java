@@ -4,6 +4,7 @@ import com.pragma.plazoleta.foodcourt.domain.api.IChangeDishStatusServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateDishServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateEmployeeServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateRestaurantServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantsServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IUpdateDishServicePort;
 import com.pragma.plazoleta.foodcourt.domain.service.RestaurantOwnershipValidator;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
@@ -16,6 +17,7 @@ import com.pragma.plazoleta.foodcourt.domain.usecase.ChangeDishStatusUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateDishUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateEmployeeUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateRestaurantUseCase;
+import com.pragma.plazoleta.foodcourt.domain.usecase.ListRestaurantsUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.UpdateDishUseCase;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.client.adapter.UserRestClientAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.CategoryJpaAdapter;
@@ -83,6 +85,11 @@ public class BeanConfiguration {
     @Bean
     public ICreateRestaurantServicePort createRestaurantServicePort() {
         return new CreateRestaurantUseCase(restaurantPersistencePort(), userClientPort());
+    }
+
+    @Bean
+    public IListRestaurantsServicePort listRestaurantsServicePort() {
+        return new ListRestaurantsUseCase(restaurantPersistencePort());
     }
 
     @Bean
