@@ -1,6 +1,7 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.mapper;
 
 import com.pragma.plazoleta.foodcourt.domain.model.Dish;
+import com.pragma.plazoleta.foodcourt.domain.model.MenuDish;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.entity.DishEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -18,4 +19,6 @@ public interface IDishEntityMapper {
     @Mapping(target = "restaurantId", source = "restaurant.id")
     @Mapping(target = "categoryId", source = "category.id")
     Dish toDish(DishEntity entity);
+
+    MenuDish toMenuDish(DishEntity entity);
 }

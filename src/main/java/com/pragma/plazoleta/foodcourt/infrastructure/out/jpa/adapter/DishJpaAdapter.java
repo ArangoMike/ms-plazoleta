@@ -2,6 +2,9 @@ package com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter;
 
 import com.pragma.plazoleta.foodcourt.domain.exception.DishNameAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.model.Dish;
+import com.pragma.plazoleta.foodcourt.domain.model.MenuDish;
+import com.pragma.plazoleta.foodcourt.domain.model.PageResult;
+import com.pragma.plazoleta.foodcourt.domain.model.Pagination;
 import com.pragma.plazoleta.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.entity.DishEntity;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.mapper.IDishEntityMapper;
@@ -10,6 +13,10 @@ import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IDishRep
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaurantRepository;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.Optional;
@@ -18,6 +25,10 @@ import java.util.Optional;
 public class DishJpaAdapter implements IDishPersistencePort {
 
     private static final String UK_DISHES_RESTAURANT_NAME = "uk_dishes_restaurant_name";
+    private static final Sort MENU_ORDER = Sort.by(
+            Sort.Order.asc("category.name").ignoreCase(),
+            Sort.Order.asc("name").ignoreCase(),
+            Sort.Order.asc("id"));
 
     private final IDishRepository dishRepository;
     private final IRestaurantRepository restaurantRepository;
@@ -48,6 +59,17 @@ public class DishJpaAdapter implements IDishPersistencePort {
     public Optional<Dish> findById(Long dishId) {
         return dishRepository.findById(dishId)
                 .map(dishEntityMapper::toDish);
+    }
+
+    @Override
+    public PageResult<MenuDish> findActiveByRestaurant(Long restaurantId, Long categoryId, Pagination pagination) {
+        Pageable pageable = PageRequest.of(pagination.page(), pagination.size(), MENU_ORDER);
+        Page<DishEntity> page = categoryId == null
+                ? dishRepository.findByRestaurantIdAndActiveTrue(restaurantId, pageable)
+                : dishRepository.findByRestaurantIdAndCategoryIdAndActiveTrue(restaurantId, categoryId, pageable);
+        return new PageResult<>(
+                page.getContent().stream().map(dishEntityMapper::toMenuDish).toList(),
+                page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
 
     private boolean isViolationOf(DataIntegrityViolationException ex) {
