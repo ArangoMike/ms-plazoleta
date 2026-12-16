@@ -5,6 +5,7 @@ import com.pragma.plazoleta.foodcourt.domain.exception.UserAlreadyExistsExceptio
 import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotRestaurantOwnerException;
 import com.pragma.plazoleta.foodcourt.domain.model.Employee;
 import com.pragma.plazoleta.foodcourt.domain.model.Restaurant;
+import com.pragma.plazoleta.foodcourt.domain.service.RestaurantOwnershipValidator;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
@@ -49,8 +50,10 @@ class CreateEmployeeUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        createEmployeeUseCase = new CreateEmployeeUseCase(restaurantPersistencePort,
-                restaurantEmployeePersistencePort, userClientPort, authenticatedUserPort);
+        RestaurantOwnershipValidator ownershipValidator =
+                new RestaurantOwnershipValidator(restaurantPersistencePort, authenticatedUserPort);
+        createEmployeeUseCase = new CreateEmployeeUseCase(restaurantEmployeePersistencePort, userClientPort,
+                ownershipValidator);
     }
 
     @Test

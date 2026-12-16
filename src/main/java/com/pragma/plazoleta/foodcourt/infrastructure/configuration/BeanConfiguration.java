@@ -4,6 +4,7 @@ import com.pragma.plazoleta.foodcourt.domain.api.ICreateDishServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateEmployeeServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateRestaurantServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IUpdateDishServicePort;
+import com.pragma.plazoleta.foodcourt.domain.service.RestaurantOwnershipValidator;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IDishPersistencePort;
@@ -73,25 +74,29 @@ public class BeanConfiguration {
     }
 
     @Bean
+    public RestaurantOwnershipValidator restaurantOwnershipValidator() {
+        return new RestaurantOwnershipValidator(restaurantPersistencePort(), authenticatedUserPort());
+    }
+
+    @Bean
     public ICreateRestaurantServicePort createRestaurantServicePort() {
         return new CreateRestaurantUseCase(restaurantPersistencePort(), userClientPort());
     }
 
     @Bean
     public ICreateDishServicePort createDishServicePort() {
-        return new CreateDishUseCase(dishPersistencePort(), restaurantPersistencePort(),
-                categoryPersistencePort(), authenticatedUserPort());
+        return new CreateDishUseCase(dishPersistencePort(), categoryPersistencePort(),
+                restaurantOwnershipValidator());
     }
 
     @Bean
     public IUpdateDishServicePort updateDishServicePort() {
-        return new UpdateDishUseCase(dishPersistencePort(), restaurantPersistencePort(),
-                authenticatedUserPort());
+        return new UpdateDishUseCase(dishPersistencePort(), restaurantOwnershipValidator());
     }
 
     @Bean
     public ICreateEmployeeServicePort createEmployeeServicePort() {
-        return new CreateEmployeeUseCase(restaurantPersistencePort(), restaurantEmployeePersistencePort(),
-                userClientPort(), authenticatedUserPort());
+        return new CreateEmployeeUseCase(restaurantEmployeePersistencePort(), userClientPort(),
+                restaurantOwnershipValidator());
     }
 }

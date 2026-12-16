@@ -8,15 +8,16 @@ import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotRestaurantOwnerE
 import com.pragma.plazoleta.foodcourt.domain.model.Dish;
 import com.pragma.plazoleta.foodcourt.domain.model.DishUpdate;
 import com.pragma.plazoleta.foodcourt.domain.model.Restaurant;
+import com.pragma.plazoleta.foodcourt.domain.service.RestaurantOwnershipValidator;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -46,8 +47,15 @@ class UpdateDishUseCaseTest {
     private IRestaurantPersistencePort restaurantPersistencePort;
     @Mock
     private IAuthenticatedUserPort authenticatedUserPort;
-    @InjectMocks
+
     private UpdateDishUseCase updateDishUseCase;
+
+    @BeforeEach
+    void setUp() {
+        RestaurantOwnershipValidator ownershipValidator =
+                new RestaurantOwnershipValidator(restaurantPersistencePort, authenticatedUserPort);
+        updateDishUseCase = new UpdateDishUseCase(dishPersistencePort, ownershipValidator);
+    }
 
     @Test
     void updateDish_whenOwnerSendsPriceAndDescription_updatesOnlyThoseFields() {
