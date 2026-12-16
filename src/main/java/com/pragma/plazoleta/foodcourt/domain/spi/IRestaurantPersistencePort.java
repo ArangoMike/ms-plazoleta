@@ -10,5 +10,6 @@ public interface IRestaurantPersistencePort {
     Restaurant saveRestaurant(Restaurant restaurant);
     boolean existsByNit(String nit);
     Optional<Restaurant> findById(Long restaurantId);
+    boolean existsById(Long restaurantId);
     PageResult<Restaurant> findAllOrderedByName(Pagination pagination);
 }
