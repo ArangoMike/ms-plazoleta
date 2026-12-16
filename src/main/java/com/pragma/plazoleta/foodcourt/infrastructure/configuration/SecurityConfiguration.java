@@ -51,6 +51,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/restaurants").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/v1/restaurants").hasRole(CUSTOMER)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/restaurants/*/dishes").hasRole(CUSTOMER)
                         .requestMatchers(HttpMethod.POST, "/api/v1/restaurants/*/dishes").hasRole(OWNER)
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/dishes/*").hasRole(OWNER)
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/dishes/*/status").hasRole(OWNER)

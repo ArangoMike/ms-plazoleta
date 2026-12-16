@@ -53,6 +53,11 @@ public class RestaurantJpaAdapter implements IRestaurantPersistencePort {
     }
 
     @Override
+    public boolean existsById(Long restaurantId) {
+        return restaurantRepository.existsById(restaurantId);
+    }
+
+    @Override
     public PageResult<Restaurant> findAllOrderedByName(Pagination pagination) {
         Page<RestaurantEntity> page = restaurantRepository.findAll(
                 PageRequest.of(pagination.page(), pagination.size(), BY_NAME));
