@@ -31,6 +31,7 @@ public class SecurityConfiguration {
     private static final String ROLE_PREFIX = "ROLE_";
     private static final String ADMIN = "ADMIN";
     private static final String OWNER = "OWNER";
+    private static final String CUSTOMER = "CUSTOMER";
     private static final String[] PUBLIC_DOCUMENTATION = {
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"
     };
@@ -49,6 +50,7 @@ public class SecurityConfiguration {
                         .requestMatchers(PUBLIC_DOCUMENTATION).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/restaurants").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/restaurants").hasRole(CUSTOMER)
                         .requestMatchers(HttpMethod.POST, "/api/v1/restaurants/*/dishes").hasRole(OWNER)
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/dishes/*").hasRole(OWNER)
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/dishes/*/status").hasRole(OWNER)

@@ -6,6 +6,7 @@ import com.pragma.plazoleta.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.EmptyDishUpdateException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidDishDescriptionException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidDishPriceException;
+import com.pragma.plazoleta.foodcourt.domain.exception.InvalidPaginationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.NitAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundException;
@@ -72,7 +73,8 @@ public class ControllerAdvisor {
 
     @ExceptionHandler({OwnerNotFoundException.class, UserIsNotOwnerException.class,
             CategoryNotFoundException.class, InvalidDishPriceException.class,
-            InvalidDishDescriptionException.class, EmptyDishUpdateException.class})
+            InvalidDishDescriptionException.class, EmptyDishUpdateException.class,
+            InvalidPaginationException.class})
     public ResponseEntity<Map<String, String>> handleBadRequest(RuntimeException ex) {
         return ResponseEntity.badRequest()
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
