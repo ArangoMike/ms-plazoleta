@@ -22,6 +22,7 @@ class DishRestControllerSecurityTest {
 
     private static final String CREATE_DISH_URL = "/api/v1/restaurants/10/dishes";
     private static final String UPDATE_DISH_URL = "/api/v1/dishes/5";
+    private static final String CHANGE_DISH_STATUS_URL = "/api/v1/dishes/5/status";
     private static final String VALID_DISH_JSON = """
             {
               "name": "Bandeja paisa",
@@ -33,6 +34,9 @@ class DishRestControllerSecurityTest {
             """;
     private static final String VALID_UPDATE_JSON = """
             { "price": 38000 }
+            """;
+    private static final String VALID_STATUS_JSON = """
+            { "active": false }
             """;
 
     @Autowired
@@ -91,5 +95,40 @@ class DishRestControllerSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_UPDATE_JSON))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void changeDishStatus_withoutToken_returns401() throws Exception {
+        mockMvc.perform(patch(CHANGE_DISH_STATUS_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_STATUS_JSON))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void changeDishStatus_withEmployeeRole_returns403() throws Exception {
+        mockMvc.perform(patch(CHANGE_DISH_STATUS_URL)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_EMPLOYEE")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_STATUS_JSON))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void changeDishStatus_withOwnerRole_returns200() throws Exception {
+        mockMvc.perform(patch(CHANGE_DISH_STATUS_URL)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OWNER")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_STATUS_JSON))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void changeDishStatus_withoutActiveField_returns400() throws Exception {
+        mockMvc.perform(patch(CHANGE_DISH_STATUS_URL)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OWNER")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
     }
 }

@@ -1,5 +1,6 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.configuration;
 
+import com.pragma.plazoleta.foodcourt.domain.api.IChangeDishStatusServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateDishServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateEmployeeServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateRestaurantServicePort;
@@ -11,6 +12,7 @@ import com.pragma.plazoleta.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IUserClientPort;
+import com.pragma.plazoleta.foodcourt.domain.usecase.ChangeDishStatusUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateDishUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateEmployeeUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateRestaurantUseCase;
@@ -98,5 +100,10 @@ public class BeanConfiguration {
     public ICreateEmployeeServicePort createEmployeeServicePort() {
         return new CreateEmployeeUseCase(restaurantEmployeePersistencePort(), userClientPort(),
                 restaurantOwnershipValidator());
+    }
+
+    @Bean
+    public IChangeDishStatusServicePort changeDishStatusServicePort() {
+        return new ChangeDishStatusUseCase(dishPersistencePort(), restaurantOwnershipValidator());
     }
 }
