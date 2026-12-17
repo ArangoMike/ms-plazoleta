@@ -3,6 +3,8 @@ package com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter;
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderDish;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
+import com.pragma.plazoleta.foodcourt.domain.model.PageResult;
+import com.pragma.plazoleta.foodcourt.domain.model.Pagination;
 import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.entity.OrderDishEntity;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.entity.OrderEntity;
@@ -11,11 +13,18 @@ import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IDishRep
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IOrderRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaurantRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import java.util.Set;
 
 @RequiredArgsConstructor
 public class OrderJpaAdapter implements IOrderPersistencePort {
+
+    private static final Sort OLDEST_FIRST = Sort.by(
+            Sort.Order.asc("createdAt"),
+            Sort.Order.asc("id"));
 
     private final IOrderRepository orderRepository;
     private final IRestaurantRepository restaurantRepository;
@@ -33,6 +42,16 @@ public class OrderJpaAdapter implements IOrderPersistencePort {
     @Override
     public boolean existsByCustomerIdAndStatusIn(Long customerId, Set<OrderStatus> statuses) {
         return orderRepository.existsByCustomerIdAndStatusIn(customerId, statuses);
+    }
+
+    @Override
+    public PageResult<Order> findByRestaurantIdAndStatus(Long restaurantId, OrderStatus status,
+                                                         Pagination pagination) {
+        Page<OrderEntity> page = orderRepository.findByRestaurantIdAndStatus(restaurantId, status,
+                PageRequest.of(pagination.page(), pagination.size(), OLDEST_FIRST));
+        return new PageResult<>(
+                page.getContent().stream().map(orderEntityMapper::toOrder).toList(),
+                page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
 
     private OrderDishEntity toOrderDishEntity(OrderDish dish) {

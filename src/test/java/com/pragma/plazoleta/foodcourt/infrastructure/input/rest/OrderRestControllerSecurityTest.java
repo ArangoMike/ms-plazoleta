@@ -1,12 +1,16 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.input.rest;
 
 import com.pragma.plazoleta.foodcourt.application.dto.request.OrderRequestDto;
+import com.pragma.plazoleta.foodcourt.application.dto.response.OrderDetailResponseDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderDishResponseDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderResponseDto;
+import com.pragma.plazoleta.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.plazoleta.foodcourt.application.handler.IOrderHandler;
 import com.pragma.plazoleta.foodcourt.domain.exception.CustomerHasOrderInProgressException;
+import com.pragma.plazoleta.foodcourt.domain.exception.EmployeeNotAssignedToRestaurantException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderDishesException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundException;
+import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
 import com.pragma.plazoleta.foodcourt.infrastructure.configuration.SecurityConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,15 +21,18 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -131,6 +138,65 @@ class OrderRestControllerSecurityTest {
         asCustomer(VALID_ORDER_JSON)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Ya tienes un pedido en proceso"));
+    }
+
+    @Test
+    void listRestaurantOrders_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get(ORDERS_URL).param("status", "PENDING"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void listRestaurantOrders_withCustomerRole_returns403() throws Exception {
+        mockMvc.perform(get(ORDERS_URL).param("status", "PENDING")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void listRestaurantOrders_withEmployeeRole_returns200WithAllOrderFields() throws Exception {
+        when(orderHandler.listRestaurantOrders(OrderStatus.PENDING, 0, 10)).thenReturn(new PageResponseDto<>(
+                List.of(new OrderDetailResponseDto(1L, 7L, 10L, null, "PENDING",
+                        LocalDateTime.of(2026, 12, 17, 12, 0), List.of(new OrderDishResponseDto(3L, 2)))),
+                0, 10, 1, 1));
+
+        asEmployee(get(ORDERS_URL).param("status", "PENDING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(1))
+                .andExpect(jsonPath("$.content[0].customerId").value(7))
+                .andExpect(jsonPath("$.content[0].restaurantId").value(10))
+                .andExpect(jsonPath("$.content[0].status").value("PENDING"))
+                .andExpect(jsonPath("$.content[0].dishes[0].dishId").value(3))
+                .andExpect(jsonPath("$.content[0].dishes[0].quantity").value(2))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void listRestaurantOrders_withoutStatus_returns400() throws Exception {
+        asEmployee(get(ORDERS_URL))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El parámetro 'status' es obligatorio"));
+        verify(orderHandler, never()).listRestaurantOrders(any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void listRestaurantOrders_withUnknownStatus_returns400() throws Exception {
+        asEmployee(get(ORDERS_URL).param("status", "COOKING"))
+                .andExpect(status().isBadRequest());
+        verify(orderHandler, never()).listRestaurantOrders(any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void listRestaurantOrders_whenEmployeeHasNoRestaurant_returns403() throws Exception {
+        when(orderHandler.listRestaurantOrders(OrderStatus.READY, 0, 10))
+                .thenThrow(new EmployeeNotAssignedToRestaurantException());
+
+        asEmployee(get(ORDERS_URL).param("status", "READY"))
+                .andExpect(status().isForbidden());
+    }
+
+    private ResultActions asEmployee(MockHttpServletRequestBuilder request) throws Exception {
+        return mockMvc.perform(request.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_EMPLOYEE"))));
     }
 
     private ResultActions asCustomer(String body) throws Exception {
