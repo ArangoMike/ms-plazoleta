@@ -3,6 +3,7 @@ package com.pragma.plazoleta.foodcourt.infrastructure.configuration;
 import com.pragma.plazoleta.foodcourt.domain.api.IChangeDishStatusServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateDishServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateEmployeeServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.ICreateOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateRestaurantServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantDishesServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantsServicePort;
@@ -11,12 +12,14 @@ import com.pragma.plazoleta.foodcourt.domain.service.RestaurantOwnershipValidato
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IDishPersistencePort;
+import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IUserClientPort;
 import com.pragma.plazoleta.foodcourt.domain.usecase.ChangeDishStatusUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateDishUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateEmployeeUseCase;
+import com.pragma.plazoleta.foodcourt.domain.usecase.CreateOrderUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateRestaurantUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.ListRestaurantDishesUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.ListRestaurantsUseCase;
@@ -24,18 +27,23 @@ import com.pragma.plazoleta.foodcourt.domain.usecase.UpdateDishUseCase;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.client.adapter.UserRestClientAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.CategoryJpaAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.DishJpaAdapter;
+import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.OrderJpaAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.RestaurantEmployeeJpaAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.RestaurantJpaAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.mapper.IDishEntityMapper;
+import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.mapper.IOrderEntityMapper;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.mapper.IRestaurantEntityMapper;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.ICategoryRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IDishRepository;
+import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IOrderRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaurantEmployeeRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaurantRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.security.JwtAuthenticatedUserAdapter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
 import org.springframework.web.client.RestClient;
 
 @Configuration
@@ -47,6 +55,8 @@ public class BeanConfiguration {
     private final IDishEntityMapper dishEntityMapper;
     private final ICategoryRepository categoryRepository;
     private final IRestaurantEmployeeRepository restaurantEmployeeRepository;
+    private final IOrderRepository orderRepository;
+    private final IOrderEntityMapper orderEntityMapper;
     private final RestClient usersRestClient;
 
     @Bean
@@ -67,6 +77,16 @@ public class BeanConfiguration {
     @Bean
     public IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort() {
         return new RestaurantEmployeeJpaAdapter(restaurantEmployeeRepository, restaurantRepository);
+    }
+
+    @Bean
+    public IOrderPersistencePort orderPersistencePort() {
+        return new OrderJpaAdapter(orderRepository, restaurantRepository, dishRepository, orderEntityMapper);
+    }
+
+    @Bean
+    public Clock clock() {
+        return Clock.systemDefaultZone();
     }
 
     @Bean
@@ -114,6 +134,12 @@ public class BeanConfiguration {
     @Bean
     public IChangeDishStatusServicePort changeDishStatusServicePort() {
         return new ChangeDishStatusUseCase(dishPersistencePort(), restaurantOwnershipValidator());
+    }
+
+    @Bean
+    public ICreateOrderServicePort createOrderServicePort() {
+        return new CreateOrderUseCase(orderPersistencePort(), dishPersistencePort(), restaurantPersistencePort(),
+                authenticatedUserPort(), clock());
     }
 
     @Bean

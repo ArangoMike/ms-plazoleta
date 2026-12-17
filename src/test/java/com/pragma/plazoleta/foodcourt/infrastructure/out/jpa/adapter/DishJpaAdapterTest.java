@@ -1,6 +1,7 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter;
 
 import com.pragma.plazoleta.foodcourt.domain.model.Category;
+import com.pragma.plazoleta.foodcourt.domain.model.Dish;
 import com.pragma.plazoleta.foodcourt.domain.model.MenuDish;
 import com.pragma.plazoleta.foodcourt.domain.model.PageResult;
 import com.pragma.plazoleta.foodcourt.domain.model.Pagination;
@@ -18,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -85,6 +87,16 @@ class DishJpaAdapterTest {
         assertTrue(result.content().isEmpty());
         assertEquals(0, result.totalElements());
         assertEquals(0, result.totalPages());
+    }
+
+    @Test
+    void findAllByIds_mapsEveryEntityFound() {
+        DishEntity entity = new DishEntity();
+        Dish dish = new Dish();
+        when(dishRepository.findAllById(Set.of(1L))).thenReturn(List.of(entity));
+        when(dishEntityMapper.toDish(entity)).thenReturn(dish);
+
+        assertEquals(List.of(dish), dishJpaAdapter.findAllByIds(Set.of(1L)));
     }
 
     private void assertOrder(Sort.Order order, String property, boolean ignoreCase) {
