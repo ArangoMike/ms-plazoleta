@@ -26,7 +26,7 @@ public class OrderJpaAdapter implements IOrderPersistencePort {
     public Order saveOrder(Order order) {
         OrderEntity entity = orderEntityMapper.toEntity(order);
         entity.setRestaurant(restaurantRepository.getReferenceById(order.getRestaurantId()));
-        order.getDishes().forEach(dish -> entity.addDish(toEntity(dish)));
+        order.getDishes().forEach(dish -> entity.addDish(toOrderDishEntity(dish)));
         return orderEntityMapper.toOrder(orderRepository.save(entity));
     }
 
@@ -35,7 +35,7 @@ public class OrderJpaAdapter implements IOrderPersistencePort {
         return orderRepository.existsByCustomerIdAndStatusIn(customerId, statuses);
     }
 
-    private OrderDishEntity toEntity(OrderDish dish) {
+    private OrderDishEntity toOrderDishEntity(OrderDish dish) {
         OrderDishEntity entity = new OrderDishEntity();
         entity.setDish(dishRepository.getReferenceById(dish.dishId()));
         entity.setQuantity(dish.quantity());
