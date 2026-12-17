@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import com.pragma.plazoleta.foodcourt.application.dto.response.PageResponseDto;
+import com.pragma.plazoleta.foodcourt.application.dto.response.RestaurantResponseDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.RestaurantSummaryResponseDto;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -18,6 +19,7 @@ import java.util.List;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -65,12 +67,19 @@ class RestaurantRestControllerSecurityTest {
     }
 
     @Test
-    void createRestaurant_withAdminRole_returns201() throws Exception {
+    void createRestaurant_withAdminRole_returns201WithCreatedRestaurant() throws Exception {
+        when(restaurantHandler.createRestaurant(any())).thenReturn(new RestaurantResponseDto(
+                5L, "La Brasa", "900123456", "Calle 10 # 20-30", "+573001234567",
+                "https://example.com/logo.png", 2L));
+
         mockMvc.perform(post(RESTAURANTS_URL)
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_RESTAURANT_JSON))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.name").value("La Brasa"))
+                .andExpect(jsonPath("$.ownerId").value(2));
     }
 
     @Test
