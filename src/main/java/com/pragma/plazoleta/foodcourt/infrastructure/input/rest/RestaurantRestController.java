@@ -2,6 +2,7 @@ package com.pragma.plazoleta.foodcourt.infrastructure.input.rest;
 
 import com.pragma.plazoleta.foodcourt.application.dto.request.RestaurantRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.PageResponseDto;
+import com.pragma.plazoleta.foodcourt.application.dto.response.RestaurantResponseDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.RestaurantSummaryResponseDto;
 import com.pragma.plazoleta.foodcourt.application.handler.IRestaurantHandler;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,16 +29,17 @@ public class RestaurantRestController {
 
     @Operation(summary = "Crear un restaurante",
             description = "Solo un ADMINISTRADOR. El ownerId debe pertenecer a un usuario con rol PROPIETARIO.")
-    @ApiResponse(responseCode = "201", description = "Restaurante creado", content = @Content)
+    @ApiResponse(responseCode = "201", description = "Restaurante creado")
     @ApiResponse(responseCode = "400", description = "Datos inválidos o usuario no propietario", content = @Content)
     @ApiResponse(responseCode = "401", description = "Token ausente, inválido o expirado", content = @Content)
     @ApiResponse(responseCode = "403", description = "El usuario autenticado no es administrador", content = @Content)
     @ApiResponse(responseCode = "409", description = "NIT duplicado", content = @Content)
     @ApiResponse(responseCode = "503", description = "Usuarios caído", content = @Content)
-    @PostMapping()
-    public ResponseEntity<Void> createRestaurant(@Valid @RequestBody RestaurantRequestDto restaurantRequestDto) {
-        restaurantHandler.createRestaurant(restaurantRequestDto);
-        return new ResponseEntity<>(HttpStatus.CREATED);
+    @PostMapping
+    public ResponseEntity<RestaurantResponseDto> createRestaurant(
+            @Valid @RequestBody RestaurantRequestDto restaurantRequestDto) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(restaurantHandler.createRestaurant(restaurantRequestDto));
     }
 
     @Operation(summary = "Listar los restaurantes",
