@@ -1,6 +1,7 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.entity;
 
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
+import com.pragma.plazoleta.foodcourt.domain.model.Pagination;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,6 +16,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.BatchSize;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -48,6 +50,7 @@ public class OrderEntity {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = Pagination.MAX_SIZE)
     private List<OrderDishEntity> dishes = new ArrayList<>();
 
     public void addDish(OrderDishEntity dish) {

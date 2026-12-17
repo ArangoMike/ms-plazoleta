@@ -6,6 +6,8 @@ import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaur
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaurantRepository;
 import lombok.RequiredArgsConstructor;
 
+import java.util.Optional;
+
 @RequiredArgsConstructor
 public class RestaurantEmployeeJpaAdapter implements IRestaurantEmployeePersistencePort {
 
@@ -17,5 +19,11 @@ public class RestaurantEmployeeJpaAdapter implements IRestaurantEmployeePersiste
         RestaurantEmployeeEntity entity = new RestaurantEmployeeEntity(
                 null, employeeId, restaurantRepository.getReferenceById(restaurantId));
         restaurantEmployeeRepository.saveAndFlush(entity);
+    }
+
+    @Override
+    public Optional<Long> findRestaurantIdByEmployeeId(Long employeeId) {
+        return restaurantEmployeeRepository.findByEmployeeId(employeeId)
+                .map(assignment -> assignment.getRestaurant().getId());
     }
 }

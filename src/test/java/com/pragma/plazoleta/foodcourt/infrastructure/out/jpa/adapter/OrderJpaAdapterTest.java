@@ -3,6 +3,8 @@ package com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter;
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderDish;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
+import com.pragma.plazoleta.foodcourt.domain.model.PageResult;
+import com.pragma.plazoleta.foodcourt.domain.model.Pagination;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.entity.DishEntity;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.entity.OrderDishEntity;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.entity.OrderEntity;
@@ -17,6 +19,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,6 +30,8 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -80,5 +87,35 @@ class OrderJpaAdapterTest {
         when(orderRepository.existsByCustomerIdAndStatusIn(7L, statuses)).thenReturn(true);
 
         assertTrue(orderJpaAdapter.existsByCustomerIdAndStatusIn(7L, statuses));
+    }
+
+    @Test
+    void findByRestaurantIdAndStatus_requestsPageSortedFromOldestToNewestAndMapsOrders() {
+        OrderEntity entity = new OrderEntity();
+        Order order = new Order();
+        when(orderRepository.findByRestaurantIdAndStatus(eq(10L), eq(OrderStatus.PENDING), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(entity), Pageable.ofSize(5).withPage(1), 6));
+        when(orderEntityMapper.toOrder(entity)).thenReturn(order);
+
+        PageResult<Order> result = orderJpaAdapter.findByRestaurantIdAndStatus(10L, OrderStatus.PENDING,
+                new Pagination(1, 5));
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(orderRepository).findByRestaurantIdAndStatus(eq(10L), eq(OrderStatus.PENDING), captor.capture());
+        Pageable pageable = captor.getValue();
+        assertEquals(1, pageable.getPageNumber());
+        assertEquals(5, pageable.getPageSize());
+        List<Sort.Order> sortOrders = pageable.getSort().toList();
+        assertEquals(2, sortOrders.size());
+        assertEquals("createdAt", sortOrders.get(0).getProperty());
+        assertTrue(sortOrders.get(0).isAscending());
+        assertEquals("id", sortOrders.get(1).getProperty());
+        assertTrue(sortOrders.get(1).isAscending());
+
+        assertEquals(List.of(order), result.content());
+        assertEquals(1, result.page());
+        assertEquals(5, result.size());
+        assertEquals(6, result.totalElements());
+        assertEquals(2, result.totalPages());
     }
 }
