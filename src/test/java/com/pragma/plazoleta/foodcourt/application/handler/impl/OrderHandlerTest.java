@@ -2,12 +2,18 @@ package com.pragma.plazoleta.foodcourt.application.handler.impl;
 
 import com.pragma.plazoleta.foodcourt.application.dto.request.OrderDishRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.request.OrderRequestDto;
+import com.pragma.plazoleta.foodcourt.application.dto.response.OrderDetailResponseDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderDishResponseDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderResponseDto;
+import com.pragma.plazoleta.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.plazoleta.foodcourt.application.mapper.IOrderRequestMapper;
 import com.pragma.plazoleta.foodcourt.application.mapper.IOrderResponseMapper;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateOrderServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantOrdersServicePort;
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
+import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
+import com.pragma.plazoleta.foodcourt.domain.model.PageResult;
+import com.pragma.plazoleta.foodcourt.domain.model.Pagination;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -17,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.when;
 
@@ -25,6 +32,8 @@ class OrderHandlerTest {
 
     @Mock
     private ICreateOrderServicePort createOrderServicePort;
+    @Mock
+    private IListRestaurantOrdersServicePort listRestaurantOrdersServicePort;
     @Mock
     private IOrderRequestMapper orderRequestMapper;
     @Mock
@@ -44,5 +53,23 @@ class OrderHandlerTest {
         when(orderResponseMapper.toResponse(created)).thenReturn(response);
 
         assertSame(response, orderHandler.createOrder(request));
+    }
+
+    @Test
+    void listRestaurantOrders_callsUseCaseWithPaginationAndMapsEachOrder() {
+        Order order = new Order();
+        OrderDetailResponseDto detail = new OrderDetailResponseDto(1L, 7L, 10L, null, "PENDING",
+                LocalDateTime.of(2026, 12, 17, 12, 0), List.of(new OrderDishResponseDto(3L, 2)));
+        when(listRestaurantOrdersServicePort.listRestaurantOrders(OrderStatus.PENDING, new Pagination(1, 5)))
+                .thenReturn(new PageResult<>(List.of(order), 1, 5, 6, 2));
+        when(orderResponseMapper.toDetailResponse(order)).thenReturn(detail);
+
+        PageResponseDto<OrderDetailResponseDto> result = orderHandler.listRestaurantOrders(OrderStatus.PENDING, 1, 5);
+
+        assertEquals(List.of(detail), result.content());
+        assertEquals(1, result.page());
+        assertEquals(5, result.size());
+        assertEquals(6, result.totalElements());
+        assertEquals(2, result.totalPages());
     }
 }

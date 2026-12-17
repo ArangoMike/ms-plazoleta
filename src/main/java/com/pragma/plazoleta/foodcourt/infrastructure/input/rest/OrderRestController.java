@@ -1,18 +1,24 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.input.rest;
 
 import com.pragma.plazoleta.foodcourt.application.dto.request.OrderRequestDto;
+import com.pragma.plazoleta.foodcourt.application.dto.response.OrderDetailResponseDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderResponseDto;
+import com.pragma.plazoleta.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.plazoleta.foodcourt.application.handler.IOrderHandler;
+import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -36,5 +42,25 @@ public class OrderRestController {
     @PostMapping
     public ResponseEntity<OrderResponseDto> createOrder(@Valid @RequestBody OrderRequestDto orderRequestDto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(orderHandler.createOrder(orderRequestDto));
+    }
+
+    @Operation(summary = "Listar los pedidos del restaurante filtrando por estado",
+            description = "Solo un EMPLEADO. Devuelve, paginados, los pedidos del restaurante al que pertenece el "
+                    + "empleado (se toma del token) que están en el estado indicado, del más antiguo al más "
+                    + "reciente. Cada pedido incluye todos sus campos y sus platos con cantidades. Si no hay "
+                    + "pedidos (o la página no existe) se devuelve una lista vacía.")
+    @ApiResponse(responseCode = "200", description = "Página de pedidos (puede venir vacía)")
+    @ApiResponse(responseCode = "400", description = "Estado ausente o inválido, o página o tamaño inválidos", content = @Content)
+    @ApiResponse(responseCode = "401", description = "Token ausente, inválido o expirado", content = @Content)
+    @ApiResponse(responseCode = "403", description = "El usuario no es empleado o no está asociado a un restaurante", content = @Content)
+    @GetMapping
+    public ResponseEntity<PageResponseDto<OrderDetailResponseDto>> listRestaurantOrders(
+            @Parameter(description = "Estado de los pedidos a listar")
+            @RequestParam OrderStatus status,
+            @Parameter(description = "Número de página, empieza en 0")
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Cantidad de pedidos por página, entre 1 y 50")
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(orderHandler.listRestaurantOrders(status, page, size));
     }
 }

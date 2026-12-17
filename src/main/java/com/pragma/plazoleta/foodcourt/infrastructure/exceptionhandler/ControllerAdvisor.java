@@ -4,6 +4,7 @@ import com.pragma.plazoleta.foodcourt.domain.exception.CategoryNotFoundException
 import com.pragma.plazoleta.foodcourt.domain.exception.CustomerHasOrderInProgressException;
 import com.pragma.plazoleta.foodcourt.domain.exception.DishNameAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.exception.DishNotFoundException;
+import com.pragma.plazoleta.foodcourt.domain.exception.EmployeeNotAssignedToRestaurantException;
 import com.pragma.plazoleta.foodcourt.domain.exception.EmptyDishUpdateException;
 import com.pragma.plazoleta.foodcourt.domain.exception.EmptyOrderException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidDishDescriptionException;
@@ -26,6 +27,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -92,8 +94,15 @@ public class ControllerAdvisor {
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
     }
 
-    @ExceptionHandler(UserIsNotRestaurantOwnerException.class)
-    public ResponseEntity<Map<String, String>> handleForbidden(UserIsNotRestaurantOwnerException ex) {
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Map<String, String>> handleMissingParameter(MissingServletRequestParameterException ex) {
+        return ResponseEntity.badRequest()
+                .body(Collections.singletonMap(MESSAGE,
+                        "El parámetro '" + ex.getParameterName() + "' es obligatorio"));
+    }
+
+    @ExceptionHandler({UserIsNotRestaurantOwnerException.class, EmployeeNotAssignedToRestaurantException.class})
+    public ResponseEntity<Map<String, String>> handleForbidden(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
     }
