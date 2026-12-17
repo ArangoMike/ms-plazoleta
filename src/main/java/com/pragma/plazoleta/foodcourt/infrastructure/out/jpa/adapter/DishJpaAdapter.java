@@ -19,6 +19,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @RequiredArgsConstructor
@@ -59,6 +61,13 @@ public class DishJpaAdapter implements IDishPersistencePort {
     public Optional<Dish> findById(Long dishId) {
         return dishRepository.findById(dishId)
                 .map(dishEntityMapper::toDish);
+    }
+
+    @Override
+    public List<Dish> findAllByIds(Collection<Long> dishIds) {
+        return dishRepository.findAllById(dishIds).stream()
+                .map(dishEntityMapper::toDish)
+                .toList();
     }
 
     @Override
