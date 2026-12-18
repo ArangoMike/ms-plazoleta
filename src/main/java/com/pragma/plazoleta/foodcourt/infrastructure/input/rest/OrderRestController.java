@@ -15,6 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -62,5 +64,20 @@ public class OrderRestController {
             @Parameter(description = "Cantidad de pedidos por página, entre 1 y 50")
             @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(orderHandler.listRestaurantOrders(status, page, size));
+    }
+
+    @Operation(summary = "Asignarse a un pedido",
+            description = "Solo un EMPLEADO, y únicamente sobre pedidos del restaurante al que pertenece. El pedido "
+                    + "debe estar en estado PENDING y sin empleado asignado. Al asignarse, el pedido queda con el "
+                    + "empleado autenticado y pasa a IN_PREPARATION. Si dos empleados intentan tomar el mismo "
+                    + "pedido a la vez, solo uno lo consigue.")
+    @ApiResponse(responseCode = "200", description = "Pedido asignado y en preparación")
+    @ApiResponse(responseCode = "401", description = "Token ausente, inválido o expirado", content = @Content)
+    @ApiResponse(responseCode = "403", description = "No es empleado, no está asociado a un restaurante o el pedido es de otro restaurante", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Pedido inexistente", content = @Content)
+    @ApiResponse(responseCode = "409", description = "El pedido no está pendiente o ya fue asignado a otro empleado", content = @Content)
+    @PatchMapping("/{orderId}/assignment")
+    public ResponseEntity<OrderDetailResponseDto> assignOrder(@PathVariable Long orderId) {
+        return ResponseEntity.ok(orderHandler.assignOrder(orderId));
     }
 }

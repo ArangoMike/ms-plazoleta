@@ -9,6 +9,10 @@ import com.pragma.plazoleta.foodcourt.application.handler.IOrderHandler;
 import com.pragma.plazoleta.foodcourt.domain.exception.CustomerHasOrderInProgressException;
 import com.pragma.plazoleta.foodcourt.domain.exception.EmployeeNotAssignedToRestaurantException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderDishesException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromEmployeeRestaurantException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
 import com.pragma.plazoleta.foodcourt.infrastructure.configuration.SecurityConfiguration;
@@ -33,6 +37,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -42,6 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OrderRestControllerSecurityTest {
 
     private static final String ORDERS_URL = "/api/v1/orders";
+    private static final String ASSIGNMENT_URL = "/api/v1/orders/{orderId}/assignment";
     private static final String VALID_ORDER_JSON = """
             {
               "restaurantId": 10,
@@ -193,6 +199,68 @@ class OrderRestControllerSecurityTest {
 
         asEmployee(get(ORDERS_URL).param("status", "READY"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void assignOrder_withoutToken_returns401() throws Exception {
+        mockMvc.perform(patch(ASSIGNMENT_URL, 1L))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void assignOrder_withCustomerRole_returns403() throws Exception {
+        mockMvc.perform(patch(ASSIGNMENT_URL, 1L)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))))
+                .andExpect(status().isForbidden());
+        verify(orderHandler, never()).assignOrder(any());
+    }
+
+    @Test
+    void assignOrder_withEmployeeRole_returns200WithOrderInPreparation() throws Exception {
+        when(orderHandler.assignOrder(1L)).thenReturn(new OrderDetailResponseDto(1L, 7L, 10L, 15L,
+                "IN_PREPARATION", LocalDateTime.of(2026, 12, 17, 12, 0), List.of(new OrderDishResponseDto(3L, 2))));
+
+        asEmployee(patch(ASSIGNMENT_URL, 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.employeeId").value(15))
+                .andExpect(jsonPath("$.status").value("IN_PREPARATION"));
+    }
+
+    @Test
+    void assignOrder_whenOrderDoesNotExist_returns404() throws Exception {
+        when(orderHandler.assignOrder(1L)).thenThrow(new OrderNotFoundException());
+
+        asEmployee(patch(ASSIGNMENT_URL, 1L)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void assignOrder_whenOrderIsFromAnotherRestaurant_returns403() throws Exception {
+        when(orderHandler.assignOrder(1L)).thenThrow(new OrderNotFromEmployeeRestaurantException());
+
+        asEmployee(patch(ASSIGNMENT_URL, 1L)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void assignOrder_whenOrderIsNotPending_returns409() throws Exception {
+        when(orderHandler.assignOrder(1L)).thenThrow(new OrderNotPendingException());
+
+        asEmployee(patch(ASSIGNMENT_URL, 1L))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Solo se pueden asignar pedidos en estado pendiente"));
+    }
+
+    @Test
+    void assignOrder_whenAlreadyAssigned_returns409() throws Exception {
+        when(orderHandler.assignOrder(1L)).thenThrow(new OrderAlreadyAssignedException());
+
+        asEmployee(patch(ASSIGNMENT_URL, 1L)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void assignOrder_withNonNumericId_returns400() throws Exception {
+        asEmployee(patch(ASSIGNMENT_URL, "abc")).andExpect(status().isBadRequest());
+        verify(orderHandler, never()).assignOrder(any());
     }
 
     private ResultActions asEmployee(MockHttpServletRequestBuilder request) throws Exception {
