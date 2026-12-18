@@ -2,6 +2,8 @@ package com.pragma.plazoleta.foodcourt.domain.model;
 
 import com.pragma.plazoleta.foodcourt.domain.exception.EmptyOrderException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderQuantityException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RepeatedOrderDishException;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -48,6 +50,21 @@ public class Order {
         this.employeeId = null;
         this.status = OrderStatus.PENDING;
         this.createdAt = createdAt;
+    }
+
+    public boolean belongsTo(Long restaurantId) {
+        return this.restaurantId != null && this.restaurantId.equals(restaurantId);
+    }
+
+    public void assignTo(Long employeeId) {
+        if (this.employeeId != null) {
+            throw new OrderAlreadyAssignedException();
+        }
+        if (status != OrderStatus.PENDING) {
+            throw new OrderNotPendingException();
+        }
+        this.employeeId = employeeId;
+        this.status = OrderStatus.IN_PREPARATION;
     }
 
     private boolean hasNoDishes() {

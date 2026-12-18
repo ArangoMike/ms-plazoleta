@@ -17,6 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
+import java.util.Optional;
 import java.util.Set;
 
 @RequiredArgsConstructor
@@ -52,6 +53,17 @@ public class OrderJpaAdapter implements IOrderPersistencePort {
         return new PageResult<>(
                 page.getContent().stream().map(orderEntityMapper::toOrder).toList(),
                 page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
+    }
+
+    @Override
+    public Optional<Order> findById(Long orderId) {
+        return orderRepository.findWithDishesById(orderId).map(orderEntityMapper::toOrder);
+    }
+
+    @Override
+    public boolean assignEmployeeIfPending(Long orderId, Long employeeId) {
+        return orderRepository.assignEmployee(orderId, employeeId,
+                OrderStatus.PENDING, OrderStatus.IN_PREPARATION) == 1;
     }
 
     private OrderDishEntity toOrderDishEntity(OrderDish dish) {

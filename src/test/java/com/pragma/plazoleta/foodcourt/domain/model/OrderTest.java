@@ -2,6 +2,8 @@ package com.pragma.plazoleta.foodcourt.domain.model;
 
 import com.pragma.plazoleta.foodcourt.domain.exception.EmptyOrderException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderQuantityException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RepeatedOrderDishException;
 import org.junit.jupiter.api.Test;
 
@@ -11,8 +13,10 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OrderTest {
 
@@ -66,6 +70,42 @@ class OrderTest {
         assertEquals(OrderStatus.PENDING, order.getStatus());
         assertEquals(now, order.getCreatedAt());
         assertEquals(10L, order.getRestaurantId());
+    }
+
+    @Test
+    void belongsTo_comparesTheRestaurant() {
+        Order order = orderWith(List.of(new OrderDish(1L, 1)));
+
+        assertTrue(order.belongsTo(10L));
+        assertFalse(order.belongsTo(11L));
+        assertFalse(new Order().belongsTo(10L));
+    }
+
+    @Test
+    void assignTo_withPendingUnassignedOrder_setsEmployeeAndMovesToInPreparation() {
+        Order order = new Order(1L, 7L, 10L, null, OrderStatus.PENDING, null, List.of(new OrderDish(1L, 1)));
+
+        order.assignTo(15L);
+
+        assertEquals(15L, order.getEmployeeId());
+        assertEquals(OrderStatus.IN_PREPARATION, order.getStatus());
+    }
+
+    @Test
+    void assignTo_whenAlreadyAssigned_throwsOrderAlreadyAssigned() {
+        Order order = new Order(1L, 7L, 10L, 20L, OrderStatus.IN_PREPARATION, null, List.of(new OrderDish(1L, 1)));
+
+        assertThrows(OrderAlreadyAssignedException.class, () -> order.assignTo(15L));
+        assertEquals(20L, order.getEmployeeId());
+    }
+
+    @Test
+    void assignTo_whenNotPending_throwsOrderNotPending() {
+        Order order = new Order(1L, 7L, 10L, null, OrderStatus.CANCELLED, null, List.of(new OrderDish(1L, 1)));
+
+        assertThrows(OrderNotPendingException.class, () -> order.assignTo(15L));
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
+        assertNull(order.getEmployeeId());
     }
 
     private Order orderWith(List<OrderDish> dishes) {
