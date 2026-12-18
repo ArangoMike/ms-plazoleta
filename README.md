@@ -30,15 +30,16 @@ infrastructure/  → adaptadores: REST y seguridad (entrada), JPA, cliente HTTP 
    copy ..\ms-plazoleta-usuarios\keys\public.pem keys\public.pem
    ```
    La carpeta `keys/` está en `.gitignore`.
-3. Levantar la base de datos:
+3. Levantar `ms-mensajeria` (8083) para que funcione la notificación de pedido listo (HU-14).
+4. Levantar la base de datos:
    ```
    docker compose up -d
    ```
-4. Compilar y ejecutar pruebas:
+5. Compilar y ejecutar pruebas:
    ```
    ./gradlew build
    ```
-5. Ejecutar la aplicación (`FoodCourtApplication`) y abrir:
+6. Ejecutar la aplicación (`FoodCourtApplication`) y abrir:
    http://localhost:8082/swagger-ui.html
 
 Reporte de cobertura: `build/reports/jacoco/test/html/index.html`
@@ -54,6 +55,7 @@ Este servicio **no emite tokens**: el login se hace en `ms-plazoleta-usuarios` (
 | `POST /api/v1/orders` | Solo `CUSTOMER`, sin otro pedido en proceso |
 | `GET /api/v1/orders?status=PENDING&page=0&size=10` | Solo `EMPLOYEE`, y solo ve los pedidos de su restaurante |
 | `PATCH /api/v1/orders/{orderId}/assignment` | Solo `EMPLOYEE`, sobre pedidos pendientes de su restaurante |
+| `PATCH /api/v1/orders/{orderId}/ready` | Solo `EMPLOYEE` asignado al pedido; genera el pin y avisa al cliente por SMS |
 | `POST /api/v1/restaurants/{restaurantId}/dishes` | Solo `OWNER`, y debe ser dueño del restaurante |
 | `PATCH /api/v1/dishes/{dishId}` | Solo `OWNER`, y debe ser dueño del restaurante del plato |
 | `PATCH /api/v1/dishes/{dishId}/status` | Solo `OWNER`, y debe ser dueño del restaurante del plato |
