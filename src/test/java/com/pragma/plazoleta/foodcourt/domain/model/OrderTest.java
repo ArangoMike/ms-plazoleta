@@ -3,6 +3,8 @@ package com.pragma.plazoleta.foodcourt.domain.model;
 import com.pragma.plazoleta.foodcourt.domain.exception.EmptyOrderException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderQuantityException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RepeatedOrderDishException;
 import org.junit.jupiter.api.Test;
@@ -59,7 +61,7 @@ class OrderTest {
 
     @Test
     void place_setsCustomerPendingStatusAndCreationTimeAndClearsIdAndEmployee() {
-        Order order = new Order(99L, 1L, 10L, 5L, OrderStatus.READY, null, List.of(new OrderDish(1L, 1)));
+        Order order = new Order(99L, 1L, 10L, 5L, OrderStatus.READY, null, List.of(new OrderDish(1L, 1)), null);
         LocalDateTime now = LocalDateTime.of(2026, 12, 16, 15, 30);
 
         order.place(7L, now);
@@ -83,7 +85,7 @@ class OrderTest {
 
     @Test
     void assignTo_withPendingUnassignedOrder_setsEmployeeAndMovesToInPreparation() {
-        Order order = new Order(1L, 7L, 10L, null, OrderStatus.PENDING, null, List.of(new OrderDish(1L, 1)));
+        Order order = new Order(1L, 7L, 10L, null, OrderStatus.PENDING, null, List.of(new OrderDish(1L, 1)), null);
 
         order.assignTo(15L);
 
@@ -93,7 +95,7 @@ class OrderTest {
 
     @Test
     void assignTo_whenAlreadyAssigned_throwsOrderAlreadyAssigned() {
-        Order order = new Order(1L, 7L, 10L, 20L, OrderStatus.IN_PREPARATION, null, List.of(new OrderDish(1L, 1)));
+        Order order = new Order(1L, 7L, 10L, 20L, OrderStatus.IN_PREPARATION, null, List.of(new OrderDish(1L, 1)), null);
 
         assertThrows(OrderAlreadyAssignedException.class, () -> order.assignTo(15L));
         assertEquals(20L, order.getEmployeeId());
@@ -101,11 +103,45 @@ class OrderTest {
 
     @Test
     void assignTo_whenNotPending_throwsOrderNotPending() {
-        Order order = new Order(1L, 7L, 10L, null, OrderStatus.CANCELLED, null, List.of(new OrderDish(1L, 1)));
+        Order order = new Order(1L, 7L, 10L, null, OrderStatus.CANCELLED, null, List.of(new OrderDish(1L, 1)), null);
 
         assertThrows(OrderNotPendingException.class, () -> order.assignTo(15L));
         assertEquals(OrderStatus.CANCELLED, order.getStatus());
         assertNull(order.getEmployeeId());
+    }
+
+    @Test
+    void markReady_whenAssignedEmployeeAndInPreparation_movesToReadyWithPin() {
+        Order order = new Order(1L, 7L, 10L, 15L, OrderStatus.IN_PREPARATION, null, List.of(new OrderDish(1L, 1)), null);
+
+        order.markReady(15L, "482913");
+
+        assertEquals(OrderStatus.READY, order.getStatus());
+        assertEquals("482913", order.getSecurityPin());
+    }
+
+    @Test
+    void markReady_byAnotherEmployee_throwsOrderNotAssignedToEmployee() {
+        Order order = new Order(1L, 7L, 10L, 15L, OrderStatus.IN_PREPARATION, null, List.of(new OrderDish(1L, 1)), null);
+
+        assertThrows(OrderNotAssignedToEmployeeException.class, () -> order.markReady(16L, "482913"));
+        assertEquals(OrderStatus.IN_PREPARATION, order.getStatus());
+        assertNull(order.getSecurityPin());
+    }
+
+    @Test
+    void markReady_whenNobodyIsAssigned_throwsOrderNotAssignedToEmployee() {
+        Order order = new Order(1L, 7L, 10L, null, OrderStatus.PENDING, null, List.of(new OrderDish(1L, 1)), null);
+
+        assertThrows(OrderNotAssignedToEmployeeException.class, () -> order.markReady(15L, "482913"));
+    }
+
+    @Test
+    void markReady_whenNotInPreparation_throwsOrderNotInPreparation() {
+        Order order = new Order(1L, 7L, 10L, 15L, OrderStatus.READY, null, List.of(new OrderDish(1L, 1)), "111111");
+
+        assertThrows(OrderNotInPreparationException.class, () -> order.markReady(15L, "482913"));
+        assertEquals("111111", order.getSecurityPin());
     }
 
     private Order orderWith(List<OrderDish> dishes) {

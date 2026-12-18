@@ -3,6 +3,8 @@ package com.pragma.plazoleta.foodcourt.domain.model;
 import com.pragma.plazoleta.foodcourt.domain.exception.EmptyOrderException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderQuantityException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RepeatedOrderDishException;
 import lombok.AllArgsConstructor;
@@ -27,6 +29,7 @@ public class Order {
     private OrderStatus status;
     private LocalDateTime createdAt;
     private List<OrderDish> dishes;
+    private String securityPin;
 
     public void validateDishes() {
         if (hasNoDishes()) {
@@ -65,6 +68,21 @@ public class Order {
         }
         this.employeeId = employeeId;
         this.status = OrderStatus.IN_PREPARATION;
+    }
+
+    public void markReady(Long employeeId, String securityPin) {
+        if (!isAssignedTo(employeeId)) {
+            throw new OrderNotAssignedToEmployeeException();
+        }
+        if (status != OrderStatus.IN_PREPARATION) {
+            throw new OrderNotInPreparationException();
+        }
+        this.status = OrderStatus.READY;
+        this.securityPin = securityPin;
+    }
+
+    public boolean isAssignedTo(Long employeeId) {
+        return this.employeeId != null && this.employeeId.equals(employeeId);
     }
 
     private boolean hasNoDishes() {
