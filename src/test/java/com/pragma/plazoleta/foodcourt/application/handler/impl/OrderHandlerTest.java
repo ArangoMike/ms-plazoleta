@@ -11,6 +11,7 @@ import com.pragma.plazoleta.foodcourt.application.mapper.IOrderResponseMapper;
 import com.pragma.plazoleta.foodcourt.domain.api.IAssignOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantOrdersServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.IMarkOrderReadyServicePort;
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
 import com.pragma.plazoleta.foodcourt.domain.model.PageResult;
@@ -37,6 +38,8 @@ class OrderHandlerTest {
     private IListRestaurantOrdersServicePort listRestaurantOrdersServicePort;
     @Mock
     private IAssignOrderServicePort assignOrderServicePort;
+    @Mock
+    private IMarkOrderReadyServicePort markOrderReadyServicePort;
     @Mock
     private IOrderRequestMapper orderRequestMapper;
     @Mock
@@ -85,5 +88,16 @@ class OrderHandlerTest {
         when(orderResponseMapper.toDetailResponse(assigned)).thenReturn(detail);
 
         assertSame(detail, orderHandler.assignOrder(1L));
+    }
+
+    @Test
+    void markOrderReady_callsUseCaseAndMapsTheReadyOrder() {
+        Order ready = new Order();
+        OrderDetailResponseDto detail = new OrderDetailResponseDto(1L, 7L, 10L, 15L, "READY",
+                LocalDateTime.of(2026, 12, 18, 12, 0), List.of(new OrderDishResponseDto(3L, 2)));
+        when(markOrderReadyServicePort.markOrderReady(1L)).thenReturn(ready);
+        when(orderResponseMapper.toDetailResponse(ready)).thenReturn(detail);
+
+        assertSame(detail, orderHandler.markOrderReady(1L));
     }
 }

@@ -13,4 +13,6 @@ public interface IOrderHandler {
     PageResponseDto<OrderDetailResponseDto> listRestaurantOrders(OrderStatus status, int page, int size);
 
     OrderDetailResponseDto assignOrder(Long orderId);
+
+    OrderDetailResponseDto markOrderReady(Long orderId);
 }

@@ -40,6 +40,21 @@ public class UserRestClientAdapter implements IUserClientPort {
     }
 
     @Override
+    public Optional<String> findPhoneByUserId(Long userId) {
+        try {
+            UserClientResponseDto user = usersRestClient.get()
+                    .uri(USER_BY_ID_PATH, userId)
+                    .retrieve()
+                    .body(UserClientResponseDto.class);
+            return Optional.ofNullable(user).map(UserClientResponseDto::phone);
+        } catch (HttpClientErrorException.NotFound ex) {
+            return Optional.empty();
+        } catch (RestClientException ex) {
+            throw new UsersServiceUnavailableException(ex);
+        }
+    }
+
+    @Override
     public Long createEmployeeAccount(Employee employee) {
         CreateEmployeeClientRequestDto request = new CreateEmployeeClientRequestDto(
                 employee.getFirstName(), employee.getLastName(), employee.getDocumentNumber(),

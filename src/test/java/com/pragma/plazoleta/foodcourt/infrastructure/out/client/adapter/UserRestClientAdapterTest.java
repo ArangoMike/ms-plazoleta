@@ -11,6 +11,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -34,6 +36,30 @@ class UserRestClientAdapterTest {
         RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
         server = MockRestServiceServer.bindTo(builder).build();
         adapter = new UserRestClientAdapter(builder.build());
+    }
+
+    @Test
+    void findPhoneByUserId_whenUserExists_returnsPhone() {
+        server.expect(requestTo(BASE_URL + "/api/v1/users/7"))
+                .andRespond(withSuccess("""
+                        {"id": 7, "phone": "+573005698325", "role": "CUSTOMER"}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertEquals(Optional.of("+573005698325"), adapter.findPhoneByUserId(7L));
+    }
+
+    @Test
+    void findPhoneByUserId_whenUserDoesNotExist_returnsEmpty() {
+        server.expect(requestTo(BASE_URL + "/api/v1/users/7")).andRespond(withResourceNotFound());
+
+        assertEquals(Optional.empty(), adapter.findPhoneByUserId(7L));
+    }
+
+    @Test
+    void findPhoneByUserId_whenUsersFails_throwsServiceUnavailable() {
+        server.expect(requestTo(BASE_URL + "/api/v1/users/7")).andRespond(withServerError());
+
+        assertThrows(UsersServiceUnavailableException.class, () -> adapter.findPhoneByUserId(7L));
     }
 
     @Test

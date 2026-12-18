@@ -9,14 +9,17 @@ import com.pragma.plazoleta.foodcourt.domain.api.ICreateRestaurantServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantDishesServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantOrdersServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantsServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.IMarkOrderReadyServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IUpdateDishServicePort;
 import com.pragma.plazoleta.foodcourt.domain.service.RestaurantOwnershipValidator;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IDishPersistencePort;
+import com.pragma.plazoleta.foodcourt.domain.spi.INotificationPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
+import com.pragma.plazoleta.foodcourt.domain.spi.ISecurityPinGeneratorPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IUserClientPort;
 import com.pragma.plazoleta.foodcourt.domain.usecase.AssignOrderUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.ChangeDishStatusUseCase;
@@ -27,7 +30,9 @@ import com.pragma.plazoleta.foodcourt.domain.usecase.CreateRestaurantUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.ListRestaurantDishesUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.ListRestaurantOrdersUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.ListRestaurantsUseCase;
+import com.pragma.plazoleta.foodcourt.domain.usecase.MarkOrderReadyUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.UpdateDishUseCase;
+import com.pragma.plazoleta.foodcourt.infrastructure.out.client.adapter.MessagingRestClientAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.client.adapter.UserRestClientAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.CategoryJpaAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.DishJpaAdapter;
@@ -42,6 +47,7 @@ import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IDishRep
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IOrderRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaurantEmployeeRepository;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.repository.IRestaurantRepository;
+import com.pragma.plazoleta.foodcourt.infrastructure.out.pin.SecureRandomPinGeneratorAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.security.JwtAuthenticatedUserAdapter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -62,6 +68,7 @@ public class BeanConfiguration {
     private final IOrderRepository orderRepository;
     private final IOrderEntityMapper orderEntityMapper;
     private final RestClient usersRestClient;
+    private final RestClient messagingRestClient;
 
     @Bean
     public IRestaurantPersistencePort restaurantPersistencePort() {
@@ -150,6 +157,22 @@ public class BeanConfiguration {
     public IAssignOrderServicePort assignOrderServicePort() {
         return new AssignOrderUseCase(orderPersistencePort(), restaurantEmployeePersistencePort(),
                 authenticatedUserPort());
+    }
+
+    @Bean
+    public INotificationPort notificationPort() {
+        return new MessagingRestClientAdapter(messagingRestClient);
+    }
+
+    @Bean
+    public ISecurityPinGeneratorPort securityPinGeneratorPort() {
+        return new SecureRandomPinGeneratorAdapter();
+    }
+
+    @Bean
+    public IMarkOrderReadyServicePort markOrderReadyServicePort() {
+        return new MarkOrderReadyUseCase(orderPersistencePort(), userClientPort(), notificationPort(),
+                securityPinGeneratorPort(), authenticatedUserPort());
     }
 
     @Bean

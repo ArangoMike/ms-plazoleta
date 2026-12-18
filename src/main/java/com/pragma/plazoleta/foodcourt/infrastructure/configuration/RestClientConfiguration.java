@@ -16,4 +16,12 @@ public class RestClientConfiguration {
                 .requestInterceptor(new BearerTokenPropagationInterceptor())
                 .build();
     }
+
+    @Bean
+    public RestClient messagingRestClient(RestClient.Builder builder,
+                                          @Value("${app.clients.messaging.base-url}") String baseUrl) {
+        return builder.baseUrl(baseUrl)
+                .requestInterceptor(new BearerTokenPropagationInterceptor())
+                .build();
+    }
 }
