@@ -13,6 +13,10 @@ import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderDishesExcepti
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderQuantityException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidPaginationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.NitAlreadyExistsException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromEmployeeRestaurantException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RepeatedOrderDishException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundException;
@@ -101,20 +105,22 @@ public class ControllerAdvisor {
                         "El parámetro '" + ex.getParameterName() + "' es obligatorio"));
     }
 
-    @ExceptionHandler({UserIsNotRestaurantOwnerException.class, EmployeeNotAssignedToRestaurantException.class})
+    @ExceptionHandler({UserIsNotRestaurantOwnerException.class, EmployeeNotAssignedToRestaurantException.class,
+            OrderNotFromEmployeeRestaurantException.class})
     public ResponseEntity<Map<String, String>> handleForbidden(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
     }
 
-    @ExceptionHandler({RestaurantNotFoundException.class, DishNotFoundException.class})
+    @ExceptionHandler({RestaurantNotFoundException.class, DishNotFoundException.class, OrderNotFoundException.class})
     public ResponseEntity<Map<String, String>> handleNotFound(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
     }
 
     @ExceptionHandler({NitAlreadyExistsException.class, DishNameAlreadyExistsException.class,
-            UserAlreadyExistsException.class, CustomerHasOrderInProgressException.class})
+            UserAlreadyExistsException.class, CustomerHasOrderInProgressException.class,
+            OrderNotPendingException.class, OrderAlreadyAssignedException.class})
     public ResponseEntity<Map<String, String>> handleConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));

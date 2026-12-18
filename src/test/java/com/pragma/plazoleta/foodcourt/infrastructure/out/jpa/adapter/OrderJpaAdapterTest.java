@@ -25,9 +25,11 @@ import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -117,5 +119,31 @@ class OrderJpaAdapterTest {
         assertEquals(5, result.size());
         assertEquals(6, result.totalElements());
         assertEquals(2, result.totalPages());
+    }
+
+    @Test
+    void findById_loadsTheOrderWithItsDishesAndMapsIt() {
+        OrderEntity entity = new OrderEntity();
+        Order order = new Order();
+        when(orderRepository.findWithDishesById(1L)).thenReturn(Optional.of(entity));
+        when(orderEntityMapper.toOrder(entity)).thenReturn(order);
+
+        assertEquals(Optional.of(order), orderJpaAdapter.findById(1L));
+    }
+
+    @Test
+    void findById_whenMissing_returnsEmpty() {
+        when(orderRepository.findWithDishesById(1L)).thenReturn(Optional.empty());
+
+        assertTrue(orderJpaAdapter.findById(1L).isEmpty());
+    }
+
+    @Test
+    void assignEmployeeIfPending_updatesOnlyPendingOrdersAndReportsWhetherARowChanged() {
+        when(orderRepository.assignEmployee(1L, 15L, OrderStatus.PENDING, OrderStatus.IN_PREPARATION))
+                .thenReturn(1, 0);
+
+        assertTrue(orderJpaAdapter.assignEmployeeIfPending(1L, 15L));
+        assertFalse(orderJpaAdapter.assignEmployeeIfPending(1L, 15L));
     }
 }

@@ -7,6 +7,7 @@ import com.pragma.plazoleta.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.plazoleta.foodcourt.application.handler.IOrderHandler;
 import com.pragma.plazoleta.foodcourt.application.mapper.IOrderRequestMapper;
 import com.pragma.plazoleta.foodcourt.application.mapper.IOrderResponseMapper;
+import com.pragma.plazoleta.foodcourt.domain.api.IAssignOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantOrdersServicePort;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
@@ -22,6 +23,7 @@ public class OrderHandler implements IOrderHandler {
 
     private final ICreateOrderServicePort createOrderServicePort;
     private final IListRestaurantOrdersServicePort listRestaurantOrdersServicePort;
+    private final IAssignOrderServicePort assignOrderServicePort;
     private final IOrderRequestMapper orderRequestMapper;
     private final IOrderResponseMapper orderResponseMapper;
 
@@ -40,5 +42,11 @@ public class OrderHandler implements IOrderHandler {
                 .map(orderResponseMapper::toDetailResponse);
         return new PageResponseDto<>(result.content(), result.page(), result.size(),
                 result.totalElements(), result.totalPages());
+    }
+
+    @Override
+    @Transactional
+    public OrderDetailResponseDto assignOrder(Long orderId) {
+        return orderResponseMapper.toDetailResponse(assignOrderServicePort.assignOrder(orderId));
     }
 }
