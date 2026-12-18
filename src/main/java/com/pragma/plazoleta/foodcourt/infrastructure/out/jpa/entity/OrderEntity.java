@@ -49,6 +49,8 @@ public class OrderEntity {
     private OrderStatus status;
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+    @Column(name = "security_pin", length = 6)
+    private String securityPin;
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = Pagination.MAX_SIZE)
     private List<OrderDishEntity> dishes = new ArrayList<>();

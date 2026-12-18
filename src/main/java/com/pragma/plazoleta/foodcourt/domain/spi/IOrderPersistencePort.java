@@ -14,4 +14,5 @@ public interface IOrderPersistencePort {
     PageResult<Order> findByRestaurantIdAndStatus(Long restaurantId, OrderStatus status, Pagination pagination);
     Optional<Order> findById(Long orderId);
     boolean assignEmployeeIfPending(Long orderId, Long employeeId);
+    boolean markReadyIfInPreparation(Long orderId, Long employeeId, String securityPin);
 }

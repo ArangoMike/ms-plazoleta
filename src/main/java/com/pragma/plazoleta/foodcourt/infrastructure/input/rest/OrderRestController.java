@@ -80,4 +80,19 @@ public class OrderRestController {
     public ResponseEntity<OrderDetailResponseDto> assignOrder(@PathVariable Long orderId) {
         return ResponseEntity.ok(orderHandler.assignOrder(orderId));
     }
+
+    @Operation(summary = "Marcar un pedido como listo",
+            description = "Solo el EMPLEADO asignado al pedido. El pedido debe estar en IN_PREPARATION. Al marcarlo, "
+                    + "pasa a READY, se genera un pin de seguridad y se envía por SMS al teléfono del cliente. El pin "
+                    + "no se devuelve en la respuesta. Si el SMS no se puede enviar, el pedido sigue en preparación.")
+    @ApiResponse(responseCode = "200", description = "Pedido listo y cliente notificado")
+    @ApiResponse(responseCode = "401", description = "Token ausente, inválido o expirado", content = @Content)
+    @ApiResponse(responseCode = "403", description = "No es empleado o no es el empleado asignado al pedido", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Pedido inexistente", content = @Content)
+    @ApiResponse(responseCode = "409", description = "El pedido no está en preparación", content = @Content)
+    @ApiResponse(responseCode = "503", description = "No fue posible consultar al cliente o enviar el SMS", content = @Content)
+    @PatchMapping("/{orderId}/ready")
+    public ResponseEntity<OrderDetailResponseDto> markOrderReady(@PathVariable Long orderId) {
+        return ResponseEntity.ok(orderHandler.markOrderReady(orderId));
+    }
 }

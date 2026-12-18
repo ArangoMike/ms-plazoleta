@@ -2,6 +2,7 @@ package com.pragma.plazoleta.foodcourt.infrastructure.exceptionhandler;
 
 import com.pragma.plazoleta.foodcourt.domain.exception.CategoryNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.CustomerHasOrderInProgressException;
+import com.pragma.plazoleta.foodcourt.domain.exception.CustomerNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.DishNameAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.EmployeeNotAssignedToRestaurantException;
@@ -14,8 +15,10 @@ import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderQuantityExcep
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidPaginationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.NitAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromEmployeeRestaurantException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RepeatedOrderDishException;
@@ -23,6 +26,7 @@ import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundExcepti
 import com.pragma.plazoleta.foodcourt.domain.exception.UserAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotOwnerException;
 import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotRestaurantOwnerException;
+import com.pragma.plazoleta.foodcourt.infrastructure.exception.MessagingServiceUnavailableException;
 import com.pragma.plazoleta.foodcourt.infrastructure.exception.NoDataFoundException;
 import com.pragma.plazoleta.foodcourt.infrastructure.exception.UnauthenticatedUserException;
 import com.pragma.plazoleta.foodcourt.infrastructure.exception.UsersServiceUnavailableException;
@@ -106,7 +110,7 @@ public class ControllerAdvisor {
     }
 
     @ExceptionHandler({UserIsNotRestaurantOwnerException.class, EmployeeNotAssignedToRestaurantException.class,
-            OrderNotFromEmployeeRestaurantException.class})
+            OrderNotFromEmployeeRestaurantException.class, OrderNotAssignedToEmployeeException.class})
     public ResponseEntity<Map<String, String>> handleForbidden(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
@@ -120,7 +124,8 @@ public class ControllerAdvisor {
 
     @ExceptionHandler({NitAlreadyExistsException.class, DishNameAlreadyExistsException.class,
             UserAlreadyExistsException.class, CustomerHasOrderInProgressException.class,
-            OrderNotPendingException.class, OrderAlreadyAssignedException.class})
+            OrderNotPendingException.class, OrderAlreadyAssignedException.class,
+            OrderNotInPreparationException.class, CustomerNotFoundException.class})
     public ResponseEntity<Map<String, String>> handleConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
@@ -129,6 +134,14 @@ public class ControllerAdvisor {
     @ExceptionHandler(UsersServiceUnavailableException.class)
     public ResponseEntity<Map<String, String>> handleUsersServiceUnavailable(UsersServiceUnavailableException ex) {
         log.error("Users service unavailable", ex);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
+    }
+
+    @ExceptionHandler(MessagingServiceUnavailableException.class)
+    public ResponseEntity<Map<String, String>> handleMessagingServiceUnavailable(
+            MessagingServiceUnavailableException ex) {
+        log.error("Messaging service unavailable", ex);
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
     }

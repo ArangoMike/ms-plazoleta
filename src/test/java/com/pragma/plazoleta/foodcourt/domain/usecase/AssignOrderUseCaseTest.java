@@ -125,6 +125,6 @@ class AssignOrderUseCaseTest {
 
     private Order order(Long restaurantId, Long employeeId, OrderStatus status) {
         return new Order(ORDER_ID, 7L, restaurantId, employeeId, status, LocalDateTime.of(2026, 12, 17, 12, 0),
-                List.of(new OrderDish(3L, 2)));
+                List.of(new OrderDish(3L, 2)), null);
     }
 }

@@ -66,6 +66,12 @@ public class OrderJpaAdapter implements IOrderPersistencePort {
                 OrderStatus.PENDING, OrderStatus.IN_PREPARATION) == 1;
     }
 
+    @Override
+    public boolean markReadyIfInPreparation(Long orderId, Long employeeId, String securityPin) {
+        return orderRepository.markReady(orderId, employeeId, securityPin,
+                OrderStatus.IN_PREPARATION, OrderStatus.READY) == 1;
+    }
+
     private OrderDishEntity toOrderDishEntity(OrderDish dish) {
         OrderDishEntity entity = new OrderDishEntity();
         entity.setDish(dishRepository.getReferenceById(dish.dishId()));

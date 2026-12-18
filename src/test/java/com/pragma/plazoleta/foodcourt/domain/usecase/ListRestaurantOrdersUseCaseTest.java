@@ -68,6 +68,6 @@ class ListRestaurantOrdersUseCaseTest {
 
     private Order pendingOrder() {
         return new Order(1L, 7L, RESTAURANT_ID, null, OrderStatus.PENDING, LocalDateTime.of(2026, 12, 17, 12, 0),
-                List.of(new OrderDish(3L, 2)));
+                List.of(new OrderDish(3L, 2)), null);
     }
 }

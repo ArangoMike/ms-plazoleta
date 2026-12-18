@@ -10,12 +10,15 @@ import com.pragma.plazoleta.foodcourt.domain.exception.CustomerHasOrderInProgres
 import com.pragma.plazoleta.foodcourt.domain.exception.EmployeeNotAssignedToRestaurantException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderDishesException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromEmployeeRestaurantException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
 import com.pragma.plazoleta.foodcourt.infrastructure.configuration.SecurityConfiguration;
+import com.pragma.plazoleta.foodcourt.infrastructure.exception.MessagingServiceUnavailableException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -48,6 +51,7 @@ class OrderRestControllerSecurityTest {
 
     private static final String ORDERS_URL = "/api/v1/orders";
     private static final String ASSIGNMENT_URL = "/api/v1/orders/{orderId}/assignment";
+    private static final String READY_URL = "/api/v1/orders/{orderId}/ready";
     private static final String VALID_ORDER_JSON = """
             {
               "restaurantId": 10,
@@ -261,6 +265,62 @@ class OrderRestControllerSecurityTest {
     void assignOrder_withNonNumericId_returns400() throws Exception {
         asEmployee(patch(ASSIGNMENT_URL, "abc")).andExpect(status().isBadRequest());
         verify(orderHandler, never()).assignOrder(any());
+    }
+
+    @Test
+    void markOrderReady_withoutToken_returns401() throws Exception {
+        mockMvc.perform(patch(READY_URL, 1L)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void markOrderReady_withCustomerRole_returns403() throws Exception {
+        mockMvc.perform(patch(READY_URL, 1L).with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))))
+                .andExpect(status().isForbidden());
+        verify(orderHandler, never()).markOrderReady(any());
+    }
+
+    @Test
+    void markOrderReady_byAssignedEmployee_returns200WithReadyOrderAndNoPin() throws Exception {
+        when(orderHandler.markOrderReady(1L)).thenReturn(new OrderDetailResponseDto(1L, 7L, 10L, 15L,
+                "READY", LocalDateTime.of(2026, 12, 18, 12, 0), List.of(new OrderDishResponseDto(3L, 2))));
+
+        asEmployee(patch(READY_URL, 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("READY"))
+                .andExpect(jsonPath("$.securityPin").doesNotExist());
+    }
+
+    @Test
+    void markOrderReady_byAnotherEmployee_returns403() throws Exception {
+        when(orderHandler.markOrderReady(1L)).thenThrow(new OrderNotAssignedToEmployeeException());
+
+        asEmployee(patch(READY_URL, 1L))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Solo el empleado asignado al pedido puede marcarlo como listo"));
+    }
+
+    @Test
+    void markOrderReady_whenNotInPreparation_returns409() throws Exception {
+        when(orderHandler.markOrderReady(1L)).thenThrow(new OrderNotInPreparationException());
+
+        asEmployee(patch(READY_URL, 1L)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void markOrderReady_whenOrderDoesNotExist_returns404() throws Exception {
+        when(orderHandler.markOrderReady(1L)).thenThrow(new OrderNotFoundException());
+
+        asEmployee(patch(READY_URL, 1L)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void markOrderReady_whenSmsCannotBeSent_returns503() throws Exception {
+        when(orderHandler.markOrderReady(1L))
+                .thenThrow(new MessagingServiceUnavailableException(new RuntimeException("down")));
+
+        asEmployee(patch(READY_URL, 1L))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("No fue posible notificar al cliente por SMS, intente de nuevo"));
     }
 
     private ResultActions asEmployee(MockHttpServletRequestBuilder request) throws Exception {

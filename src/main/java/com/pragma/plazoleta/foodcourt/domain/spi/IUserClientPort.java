@@ -8,6 +8,8 @@ import java.util.Optional;
 public interface IUserClientPort {
     Optional<Role> findRoleByUserId(Long userId);
 
+    Optional<String> findPhoneByUserId(Long userId);
+
     Long createEmployeeAccount(Employee employee);
 
     void deleteEmployeeAccount(Long employeeId);

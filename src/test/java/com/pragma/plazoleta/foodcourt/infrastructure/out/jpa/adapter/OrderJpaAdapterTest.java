@@ -54,7 +54,7 @@ class OrderJpaAdapterTest {
     @Test
     void saveOrder_linksRestaurantAndDishesBeforeSaving() {
         Order order = new Order(null, 7L, 10L, null, OrderStatus.PENDING, LocalDateTime.of(2026, 12, 16, 15, 30),
-                List.of(new OrderDish(1L, 2), new OrderDish(2L, 1)));
+                List.of(new OrderDish(1L, 2), new OrderDish(2L, 1)), null);
         OrderEntity entity = new OrderEntity();
         RestaurantEntity restaurant = new RestaurantEntity();
         DishEntity firstDish = new DishEntity();
@@ -145,5 +145,14 @@ class OrderJpaAdapterTest {
 
         assertTrue(orderJpaAdapter.assignEmployeeIfPending(1L, 15L));
         assertFalse(orderJpaAdapter.assignEmployeeIfPending(1L, 15L));
+    }
+
+    @Test
+    void markReadyIfInPreparation_updatesOnlyOrdersInPreparationOfTheEmployee() {
+        when(orderRepository.markReady(1L, 15L, "482913", OrderStatus.IN_PREPARATION, OrderStatus.READY))
+                .thenReturn(1, 0);
+
+        assertTrue(orderJpaAdapter.markReadyIfInPreparation(1L, 15L, "482913"));
+        assertFalse(orderJpaAdapter.markReadyIfInPreparation(1L, 15L, "482913"));
     }
 }
