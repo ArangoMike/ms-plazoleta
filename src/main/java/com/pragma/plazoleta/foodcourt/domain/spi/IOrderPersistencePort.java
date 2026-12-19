@@ -16,4 +16,5 @@ public interface IOrderPersistencePort {
     boolean assignEmployeeIfPending(Long orderId, Long employeeId);
     boolean markReadyIfInPreparation(Long orderId, Long employeeId, String securityPin);
     boolean deliverIfReady(Long orderId, String securityPin);
+    boolean cancelIfPending(Long orderId, Long customerId);
 }

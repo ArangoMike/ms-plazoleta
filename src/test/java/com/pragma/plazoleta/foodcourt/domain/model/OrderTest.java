@@ -4,7 +4,9 @@ import com.pragma.plazoleta.foodcourt.domain.exception.EmptyOrderException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderQuantityException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidSecurityPinException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderCannotBeCancelledException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromCustomerException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotReadyException;
@@ -182,6 +184,40 @@ class OrderTest {
         assertThrows(OrderAlreadyAssignedException.class, () -> order.assignTo(16L));
         assertThrows(OrderNotInPreparationException.class, () -> order.markReady(15L, "111111"));
         assertEquals(OrderStatus.DELIVERED, order.getStatus());
+    }
+
+    @Test
+    void cancel_whenOwnPendingOrder_movesToCancelled() {
+        Order order = new Order(1L, 7L, 10L, null, OrderStatus.PENDING, null, List.of(new OrderDish(1L, 1)), null);
+
+        order.cancel(7L);
+
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
+    }
+
+    @Test
+    void cancel_byAnotherCustomer_throwsOrderNotFromCustomer() {
+        Order order = new Order(1L, 7L, 10L, null, OrderStatus.PENDING, null, List.of(new OrderDish(1L, 1)), null);
+
+        assertThrows(OrderNotFromCustomerException.class, () -> order.cancel(8L));
+        assertEquals(OrderStatus.PENDING, order.getStatus());
+    }
+
+    @Test
+    void cancel_whenNotPending_throwsOrderCannotBeCancelled() {
+        Order order = new Order(1L, 7L, 10L, 15L, OrderStatus.IN_PREPARATION, null, List.of(new OrderDish(1L, 1)), null);
+
+        assertThrows(OrderCannotBeCancelledException.class, () -> order.cancel(7L));
+        assertEquals(OrderStatus.IN_PREPARATION, order.getStatus());
+    }
+
+    @Test
+    void cancel_whenAlreadyCancelled_cannotBeAssigned() {
+        Order order = new Order(1L, 7L, 10L, null, OrderStatus.PENDING, null, List.of(new OrderDish(1L, 1)), null);
+        order.cancel(7L);
+
+        assertThrows(OrderNotPendingException.class, () -> order.assignTo(15L));
+        assertThrows(OrderCannotBeCancelledException.class, () -> order.cancel(7L));
     }
 
     private Order readyOrder() {

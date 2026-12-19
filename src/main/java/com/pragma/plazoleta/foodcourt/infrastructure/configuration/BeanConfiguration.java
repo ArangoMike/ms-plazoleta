@@ -1,6 +1,7 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.configuration;
 
 import com.pragma.plazoleta.foodcourt.domain.api.IAssignOrderServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.ICancelOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IChangeDishStatusServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateDishServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateEmployeeServicePort;
@@ -23,6 +24,7 @@ import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.ISecurityPinGeneratorPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IUserClientPort;
 import com.pragma.plazoleta.foodcourt.domain.usecase.AssignOrderUseCase;
+import com.pragma.plazoleta.foodcourt.domain.usecase.CancelOrderUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.ChangeDishStatusUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateDishUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateEmployeeUseCase;
@@ -175,6 +177,11 @@ public class BeanConfiguration {
     public IMarkOrderReadyServicePort markOrderReadyServicePort() {
         return new MarkOrderReadyUseCase(orderPersistencePort(), userClientPort(), notificationPort(),
                 securityPinGeneratorPort(), authenticatedUserPort());
+    }
+
+    @Bean
+    public ICancelOrderServicePort cancelOrderServicePort() {
+        return new CancelOrderUseCase(orderPersistencePort(), authenticatedUserPort());
     }
 
     @Bean

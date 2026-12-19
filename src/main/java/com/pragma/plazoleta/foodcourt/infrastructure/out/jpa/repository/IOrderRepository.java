@@ -54,4 +54,15 @@ public interface IOrderRepository extends JpaRepository<OrderEntity, Long> {
                 @Param("securityPin") String securityPin,
                 @Param("expectedStatus") OrderStatus expectedStatus,
                 @Param("newStatus") OrderStatus newStatus);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            UPDATE OrderEntity o
+            SET o.status = :newStatus
+            WHERE o.id = :orderId AND o.status = :expectedStatus AND o.customerId = :customerId
+            """)
+    int cancel(@Param("orderId") Long orderId,
+               @Param("customerId") Long customerId,
+               @Param("expectedStatus") OrderStatus expectedStatus,
+               @Param("newStatus") OrderStatus newStatus);
 }
