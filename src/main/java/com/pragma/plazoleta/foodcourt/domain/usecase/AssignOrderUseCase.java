@@ -14,7 +14,6 @@ import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantEmployeePersistenceP
 import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
 
 import java.time.Clock;
-import java.time.LocalDateTime;
 
 public class AssignOrderUseCase implements IAssignOrderServicePort {
 
@@ -51,7 +50,7 @@ public class AssignOrderUseCase implements IAssignOrderServicePort {
             throw new OrderAlreadyAssignedException();
         }
         traceabilityPort.registerStatusChange(
-                OrderStatusChange.of(order, OrderStatus.PENDING, employeeId, LocalDateTime.now(clock)));
+                OrderStatusChange.of(order, OrderStatus.PENDING, employeeId, clock.instant()));
         return order;
     }
 }

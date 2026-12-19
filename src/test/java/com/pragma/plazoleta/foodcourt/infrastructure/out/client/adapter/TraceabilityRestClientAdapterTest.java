@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -24,7 +24,7 @@ class TraceabilityRestClientAdapterTest {
 
     private static final String BASE_URL = "http://traceability";
     private static final String TRACES_URL = BASE_URL + "/api/v1/traces";
-    private static final LocalDateTime CHANGED_AT = LocalDateTime.of(2026, 12, 19, 12, 5, 30);
+    private static final Instant CHANGED_AT = Instant.parse("2026-12-19T17:05:30Z");
 
     private MockRestServiceServer server;
     private TraceabilityRestClientAdapter adapter;
@@ -46,7 +46,7 @@ class TraceabilityRestClientAdapterTest {
                 .andExpect(jsonPath("$.employeeId").value(15))
                 .andExpect(jsonPath("$.previousStatus").value("PENDING"))
                 .andExpect(jsonPath("$.newStatus").value("IN_PREPARATION"))
-                .andExpect(jsonPath("$.changedAt").value("2026-12-19T12:05:30"))
+                .andExpect(jsonPath("$.changedAt").value("2026-12-19T17:05:30Z"))
                 .andRespond(withStatus(HttpStatus.CREATED));
 
         assertDoesNotThrow(() -> adapter.registerStatusChange(new OrderStatusChange(1L, 7L, 10L, 15L,

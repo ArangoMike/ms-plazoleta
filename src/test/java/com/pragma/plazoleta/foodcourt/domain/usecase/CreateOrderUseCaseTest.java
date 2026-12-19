@@ -95,7 +95,7 @@ class CreateOrderUseCaseTest {
         assertEquals(LocalDateTime.ofInstant(NOW, ZONE), toSave.getCreatedAt());
         assertEquals(2, toSave.getDishes().size());
         verify(traceabilityPort).registerStatusChange(new OrderStatusChange(99L, CUSTOMER_ID, RESTAURANT_ID,
-                null, null, OrderStatus.PENDING, createdAt));
+                null, null, OrderStatus.PENDING, NOW));
     }
 
     @Test

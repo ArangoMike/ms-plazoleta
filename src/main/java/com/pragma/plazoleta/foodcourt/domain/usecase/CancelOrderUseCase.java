@@ -11,7 +11,6 @@ import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
 
 import java.time.Clock;
-import java.time.LocalDateTime;
 
 public class CancelOrderUseCase implements ICancelOrderServicePort {
 
@@ -40,7 +39,7 @@ public class CancelOrderUseCase implements ICancelOrderServicePort {
             throw new OrderCannotBeCancelledException();
         }
         traceabilityPort.registerStatusChange(
-                OrderStatusChange.of(order, OrderStatus.PENDING, null, LocalDateTime.now(clock)));
+                OrderStatusChange.of(order, OrderStatus.PENDING, null, clock.instant()));
         return order;
     }
 }

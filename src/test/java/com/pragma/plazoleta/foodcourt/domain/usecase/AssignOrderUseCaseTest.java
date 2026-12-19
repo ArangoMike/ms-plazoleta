@@ -46,7 +46,6 @@ class AssignOrderUseCaseTest {
     private static final Long ORDER_ID = 1L;
     private static final ZoneId ZONE = ZoneId.of("America/Bogota");
     private static final Instant NOW = Instant.parse("2026-12-19T17:00:00Z");
-    private static final LocalDateTime CHANGED_AT = LocalDateTime.ofInstant(NOW, ZONE);
 
     @Mock
     private IOrderPersistencePort orderPersistencePort;
@@ -78,7 +77,7 @@ class AssignOrderUseCaseTest {
         assertEquals(EMPLOYEE_ID, result.getEmployeeId());
         assertEquals(OrderStatus.IN_PREPARATION, result.getStatus());
         verify(traceabilityPort).registerStatusChange(new OrderStatusChange(ORDER_ID, 7L, RESTAURANT_ID,
-                EMPLOYEE_ID, OrderStatus.PENDING, OrderStatus.IN_PREPARATION, CHANGED_AT));
+                EMPLOYEE_ID, OrderStatus.PENDING, OrderStatus.IN_PREPARATION, NOW));
     }
 
     @Test

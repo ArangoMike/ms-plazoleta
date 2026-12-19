@@ -15,7 +15,6 @@ import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IUserClientPort;
 
 import java.time.Clock;
-import java.time.LocalDateTime;
 
 public class MarkOrderReadyUseCase implements IMarkOrderReadyServicePort {
 
@@ -58,7 +57,7 @@ public class MarkOrderReadyUseCase implements IMarkOrderReadyServicePort {
             throw new OrderNotInPreparationException();
         }
         traceabilityPort.registerStatusChange(
-                OrderStatusChange.of(order, OrderStatus.IN_PREPARATION, employeeId, LocalDateTime.now(clock)));
+                OrderStatusChange.of(order, OrderStatus.IN_PREPARATION, employeeId, clock.instant()));
         notificationPort.sendSms(customerPhone,
                 READY_MESSAGE.formatted(order.getId(), order.getSecurityPin()));
         return order;

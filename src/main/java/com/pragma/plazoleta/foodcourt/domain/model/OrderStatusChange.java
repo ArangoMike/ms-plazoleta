@@ -1,6 +1,6 @@
 package com.pragma.plazoleta.foodcourt.domain.model;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public record OrderStatusChange(
         Long orderId,
@@ -9,10 +9,10 @@ public record OrderStatusChange(
         Long employeeId,
         OrderStatus previousStatus,
         OrderStatus newStatus,
-        LocalDateTime changedAt
+        Instant changedAt
 ) {
     public static OrderStatusChange of(Order order, OrderStatus previousStatus, Long employeeId,
-                                       LocalDateTime changedAt) {
+                                       Instant changedAt) {
         return new OrderStatusChange(order.getId(), order.getCustomerId(), order.getRestaurantId(),
                 employeeId, previousStatus, order.getStatus(), changedAt);
     }

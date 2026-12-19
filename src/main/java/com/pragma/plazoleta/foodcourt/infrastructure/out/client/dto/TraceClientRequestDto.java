@@ -1,6 +1,6 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.out.client.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public record TraceClientRequestDto(
         Long orderId,
@@ -9,6 +9,6 @@ public record TraceClientRequestDto(
         Long employeeId,
         String previousStatus,
         String newStatus,
-        LocalDateTime changedAt
+        Instant changedAt
 ) {
 }

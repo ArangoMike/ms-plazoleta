@@ -44,7 +44,6 @@ class CancelOrderUseCaseTest {
     private static final Long ORDER_ID = 1L;
     private static final ZoneId ZONE = ZoneId.of("America/Bogota");
     private static final Instant NOW = Instant.parse("2026-12-19T17:00:00Z");
-    private static final LocalDateTime CHANGED_AT = LocalDateTime.ofInstant(NOW, ZONE);
 
     @Mock
     private IOrderPersistencePort orderPersistencePort;
@@ -71,7 +70,7 @@ class CancelOrderUseCaseTest {
         assertSame(order, result);
         assertEquals(OrderStatus.CANCELLED, result.getStatus());
         verify(traceabilityPort).registerStatusChange(new OrderStatusChange(ORDER_ID, CUSTOMER_ID, 10L,
-                null, OrderStatus.PENDING, OrderStatus.CANCELLED, CHANGED_AT));
+                null, OrderStatus.PENDING, OrderStatus.CANCELLED, NOW));
     }
 
     @Test

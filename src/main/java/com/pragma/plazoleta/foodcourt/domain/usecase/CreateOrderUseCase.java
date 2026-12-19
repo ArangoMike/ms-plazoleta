@@ -53,7 +53,8 @@ public class CreateOrderUseCase implements ICreateOrderServicePort {
 
         order.place(customerId, LocalDateTime.now(clock));
         Order placed = orderPersistencePort.saveOrder(order);
-        traceabilityPort.registerStatusChange(OrderStatusChange.of(placed, null, null, placed.getCreatedAt()));
+        traceabilityPort.registerStatusChange(OrderStatusChange.of(placed, null, null,
+                placed.getCreatedAt().atZone(clock.getZone()).toInstant()));
         return placed;
     }
 

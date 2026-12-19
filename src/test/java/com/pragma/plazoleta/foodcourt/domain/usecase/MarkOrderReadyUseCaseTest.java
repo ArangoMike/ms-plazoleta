@@ -49,7 +49,6 @@ class MarkOrderReadyUseCaseTest {
     private static final Long ORDER_ID = 1L;
     private static final ZoneId ZONE = ZoneId.of("America/Bogota");
     private static final Instant NOW = Instant.parse("2026-12-19T17:00:00Z");
-    private static final LocalDateTime CHANGED_AT = LocalDateTime.ofInstant(NOW, ZONE);
     private static final String PIN = "482913";
     private static final String PHONE = "+573005698325";
 
@@ -89,7 +88,7 @@ class MarkOrderReadyUseCaseTest {
         assertEquals(PIN, result.getSecurityPin());
         verify(orderPersistencePort).markReadyIfInPreparation(ORDER_ID, EMPLOYEE_ID, PIN);
         verify(traceabilityPort).registerStatusChange(new OrderStatusChange(ORDER_ID, CUSTOMER_ID, 10L,
-                EMPLOYEE_ID, OrderStatus.IN_PREPARATION, OrderStatus.READY, CHANGED_AT));
+                EMPLOYEE_ID, OrderStatus.IN_PREPARATION, OrderStatus.READY, NOW));
         verify(notificationPort).sendSms(PHONE, "Tu pedido #1 está listo. Preséntate con el pin 482913 para reclamarlo.");
     }
 
