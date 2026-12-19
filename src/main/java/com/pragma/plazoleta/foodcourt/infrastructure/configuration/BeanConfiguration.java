@@ -6,6 +6,7 @@ import com.pragma.plazoleta.foodcourt.domain.api.ICreateDishServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateEmployeeServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateRestaurantServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.IDeliverOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantDishesServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantOrdersServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantsServicePort;
@@ -27,6 +28,7 @@ import com.pragma.plazoleta.foodcourt.domain.usecase.CreateDishUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateEmployeeUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateOrderUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CreateRestaurantUseCase;
+import com.pragma.plazoleta.foodcourt.domain.usecase.DeliverOrderUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.ListRestaurantDishesUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.ListRestaurantOrdersUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.ListRestaurantsUseCase;
@@ -173,6 +175,12 @@ public class BeanConfiguration {
     public IMarkOrderReadyServicePort markOrderReadyServicePort() {
         return new MarkOrderReadyUseCase(orderPersistencePort(), userClientPort(), notificationPort(),
                 securityPinGeneratorPort(), authenticatedUserPort());
+    }
+
+    @Bean
+    public IDeliverOrderServicePort deliverOrderServicePort() {
+        return new DeliverOrderUseCase(orderPersistencePort(), restaurantEmployeePersistencePort(),
+                authenticatedUserPort());
     }
 
     @Bean

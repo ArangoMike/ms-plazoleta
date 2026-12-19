@@ -1,5 +1,6 @@
 package com.pragma.plazoleta.foodcourt.application.handler;
 
+import com.pragma.plazoleta.foodcourt.application.dto.request.OrderDeliveryRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.request.OrderRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderDetailResponseDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderResponseDto;
@@ -15,4 +16,6 @@ public interface IOrderHandler {
     OrderDetailResponseDto assignOrder(Long orderId);
 
     OrderDetailResponseDto markOrderReady(Long orderId);
+
+    OrderDetailResponseDto deliverOrder(Long orderId, OrderDeliveryRequestDto requestDto);
 }

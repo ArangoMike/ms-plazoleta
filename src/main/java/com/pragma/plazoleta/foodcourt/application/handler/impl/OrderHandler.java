@@ -1,5 +1,6 @@
 package com.pragma.plazoleta.foodcourt.application.handler.impl;
 
+import com.pragma.plazoleta.foodcourt.application.dto.request.OrderDeliveryRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.request.OrderRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderDetailResponseDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderResponseDto;
@@ -9,6 +10,7 @@ import com.pragma.plazoleta.foodcourt.application.mapper.IOrderRequestMapper;
 import com.pragma.plazoleta.foodcourt.application.mapper.IOrderResponseMapper;
 import com.pragma.plazoleta.foodcourt.domain.api.IAssignOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateOrderServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.IDeliverOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantOrdersServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IMarkOrderReadyServicePort;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
@@ -26,6 +28,7 @@ public class OrderHandler implements IOrderHandler {
     private final IListRestaurantOrdersServicePort listRestaurantOrdersServicePort;
     private final IAssignOrderServicePort assignOrderServicePort;
     private final IMarkOrderReadyServicePort markOrderReadyServicePort;
+    private final IDeliverOrderServicePort deliverOrderServicePort;
     private final IOrderRequestMapper orderRequestMapper;
     private final IOrderResponseMapper orderResponseMapper;
 
@@ -56,5 +59,12 @@ public class OrderHandler implements IOrderHandler {
     @Transactional
     public OrderDetailResponseDto markOrderReady(Long orderId) {
         return orderResponseMapper.toDetailResponse(markOrderReadyServicePort.markOrderReady(orderId));
+    }
+
+    @Override
+    @Transactional
+    public OrderDetailResponseDto deliverOrder(Long orderId, OrderDeliveryRequestDto requestDto) {
+        return orderResponseMapper.toDetailResponse(
+                deliverOrderServicePort.deliverOrder(orderId, requestDto.securityPin()));
     }
 }

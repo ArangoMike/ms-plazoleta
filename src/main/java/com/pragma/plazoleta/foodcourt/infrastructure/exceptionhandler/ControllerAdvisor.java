@@ -13,6 +13,7 @@ import com.pragma.plazoleta.foodcourt.domain.exception.InvalidDishPriceException
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderDishesException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderQuantityException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidPaginationException;
+import com.pragma.plazoleta.foodcourt.domain.exception.InvalidSecurityPinException;
 import com.pragma.plazoleta.foodcourt.domain.exception.NitAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
@@ -20,6 +21,7 @@ import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromEmployeeRestaurantException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotReadyException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RepeatedOrderDishException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundException;
@@ -90,7 +92,7 @@ public class ControllerAdvisor {
             CategoryNotFoundException.class, InvalidDishPriceException.class,
             InvalidDishDescriptionException.class, EmptyDishUpdateException.class,
             InvalidPaginationException.class, EmptyOrderException.class, InvalidOrderQuantityException.class,
-            RepeatedOrderDishException.class, InvalidOrderDishesException.class})
+            RepeatedOrderDishException.class, InvalidOrderDishesException.class, InvalidSecurityPinException.class})
     public ResponseEntity<Map<String, String>> handleBadRequest(RuntimeException ex) {
         return ResponseEntity.badRequest()
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
@@ -125,7 +127,7 @@ public class ControllerAdvisor {
     @ExceptionHandler({NitAlreadyExistsException.class, DishNameAlreadyExistsException.class,
             UserAlreadyExistsException.class, CustomerHasOrderInProgressException.class,
             OrderNotPendingException.class, OrderAlreadyAssignedException.class,
-            OrderNotInPreparationException.class, CustomerNotFoundException.class})
+            OrderNotInPreparationException.class, CustomerNotFoundException.class, OrderNotReadyException.class})
     public ResponseEntity<Map<String, String>> handleConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));

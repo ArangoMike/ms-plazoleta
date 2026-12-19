@@ -1,5 +1,6 @@
 package com.pragma.plazoleta.foodcourt.infrastructure.input.rest;
 
+import com.pragma.plazoleta.foodcourt.application.dto.request.OrderDeliveryRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.request.OrderRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderDetailResponseDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderResponseDto;
@@ -94,5 +95,22 @@ public class OrderRestController {
     @PatchMapping("/{orderId}/ready")
     public ResponseEntity<OrderDetailResponseDto> markOrderReady(@PathVariable Long orderId) {
         return ResponseEntity.ok(orderHandler.markOrderReady(orderId));
+    }
+
+    @Operation(summary = "Entregar un pedido",
+            description = "Solo un EMPLEADO del restaurante al que pertenece el pedido. El pedido debe estar en READY "
+                    + "y el empleado debe enviar el pin de seguridad que recibió el cliente por SMS. Si el pin no "
+                    + "coincide, el pedido no cambia. Al entregarlo pasa a DELIVERED, el pin se elimina y el pedido "
+                    + "ya no puede cambiar de estado.")
+    @ApiResponse(responseCode = "200", description = "Pedido entregado")
+    @ApiResponse(responseCode = "400", description = "Pin ausente, con formato inválido o que no coincide", content = @Content)
+    @ApiResponse(responseCode = "401", description = "Token ausente, inválido o expirado", content = @Content)
+    @ApiResponse(responseCode = "403", description = "No es empleado, no está asociado a un restaurante o el pedido es de otro restaurante", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Pedido inexistente", content = @Content)
+    @ApiResponse(responseCode = "409", description = "El pedido no está listo", content = @Content)
+    @PatchMapping("/{orderId}/delivery")
+    public ResponseEntity<OrderDetailResponseDto> deliverOrder(@PathVariable Long orderId,
+                                                               @Valid @RequestBody OrderDeliveryRequestDto requestDto) {
+        return ResponseEntity.ok(orderHandler.deliverOrder(orderId, requestDto));
     }
 }

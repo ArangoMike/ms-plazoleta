@@ -1,5 +1,6 @@
 package com.pragma.plazoleta.foodcourt.application.handler.impl;
 
+import com.pragma.plazoleta.foodcourt.application.dto.request.OrderDeliveryRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.request.OrderDishRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.request.OrderRequestDto;
 import com.pragma.plazoleta.foodcourt.application.dto.response.OrderDetailResponseDto;
@@ -11,6 +12,7 @@ import com.pragma.plazoleta.foodcourt.application.mapper.IOrderResponseMapper;
 import com.pragma.plazoleta.foodcourt.domain.api.IAssignOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantOrdersServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.IDeliverOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IMarkOrderReadyServicePort;
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
@@ -40,6 +42,8 @@ class OrderHandlerTest {
     private IAssignOrderServicePort assignOrderServicePort;
     @Mock
     private IMarkOrderReadyServicePort markOrderReadyServicePort;
+    @Mock
+    private IDeliverOrderServicePort deliverOrderServicePort;
     @Mock
     private IOrderRequestMapper orderRequestMapper;
     @Mock
@@ -99,5 +103,16 @@ class OrderHandlerTest {
         when(orderResponseMapper.toDetailResponse(ready)).thenReturn(detail);
 
         assertSame(detail, orderHandler.markOrderReady(1L));
+    }
+
+    @Test
+    void deliverOrder_passesThePinToTheUseCaseAndMapsTheDeliveredOrder() {
+        Order delivered = new Order();
+        OrderDetailResponseDto detail = new OrderDetailResponseDto(1L, 7L, 10L, 15L, "DELIVERED",
+                LocalDateTime.of(2026, 12, 18, 12, 0), List.of(new OrderDishResponseDto(3L, 2)));
+        when(deliverOrderServicePort.deliverOrder(1L, "482913")).thenReturn(delivered);
+        when(orderResponseMapper.toDetailResponse(delivered)).thenReturn(detail);
+
+        assertSame(detail, orderHandler.deliverOrder(1L, new OrderDeliveryRequestDto("482913")));
     }
 }
