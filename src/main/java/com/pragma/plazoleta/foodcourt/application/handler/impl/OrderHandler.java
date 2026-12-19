@@ -9,6 +9,7 @@ import com.pragma.plazoleta.foodcourt.application.handler.IOrderHandler;
 import com.pragma.plazoleta.foodcourt.application.mapper.IOrderRequestMapper;
 import com.pragma.plazoleta.foodcourt.application.mapper.IOrderResponseMapper;
 import com.pragma.plazoleta.foodcourt.domain.api.IAssignOrderServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.ICancelOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IDeliverOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantOrdersServicePort;
@@ -29,6 +30,7 @@ public class OrderHandler implements IOrderHandler {
     private final IAssignOrderServicePort assignOrderServicePort;
     private final IMarkOrderReadyServicePort markOrderReadyServicePort;
     private final IDeliverOrderServicePort deliverOrderServicePort;
+    private final ICancelOrderServicePort cancelOrderServicePort;
     private final IOrderRequestMapper orderRequestMapper;
     private final IOrderResponseMapper orderResponseMapper;
 
@@ -66,5 +68,11 @@ public class OrderHandler implements IOrderHandler {
     public OrderDetailResponseDto deliverOrder(Long orderId, OrderDeliveryRequestDto requestDto) {
         return orderResponseMapper.toDetailResponse(
                 deliverOrderServicePort.deliverOrder(orderId, requestDto.securityPin()));
+    }
+
+    @Override
+    @Transactional
+    public OrderDetailResponseDto cancelOrder(Long orderId) {
+        return orderResponseMapper.toDetailResponse(cancelOrderServicePort.cancelOrder(orderId));
     }
 }

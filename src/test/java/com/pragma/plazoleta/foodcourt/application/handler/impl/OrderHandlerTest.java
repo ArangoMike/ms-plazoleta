@@ -10,6 +10,7 @@ import com.pragma.plazoleta.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.plazoleta.foodcourt.application.mapper.IOrderRequestMapper;
 import com.pragma.plazoleta.foodcourt.application.mapper.IOrderResponseMapper;
 import com.pragma.plazoleta.foodcourt.domain.api.IAssignOrderServicePort;
+import com.pragma.plazoleta.foodcourt.domain.api.ICancelOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.ICreateOrderServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantOrdersServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IDeliverOrderServicePort;
@@ -44,6 +45,8 @@ class OrderHandlerTest {
     private IMarkOrderReadyServicePort markOrderReadyServicePort;
     @Mock
     private IDeliverOrderServicePort deliverOrderServicePort;
+    @Mock
+    private ICancelOrderServicePort cancelOrderServicePort;
     @Mock
     private IOrderRequestMapper orderRequestMapper;
     @Mock
@@ -114,5 +117,16 @@ class OrderHandlerTest {
         when(orderResponseMapper.toDetailResponse(delivered)).thenReturn(detail);
 
         assertSame(detail, orderHandler.deliverOrder(1L, new OrderDeliveryRequestDto("482913")));
+    }
+
+    @Test
+    void cancelOrder_callsUseCaseAndMapsTheCancelledOrder() {
+        Order cancelled = new Order();
+        OrderDetailResponseDto detail = new OrderDetailResponseDto(1L, 7L, 10L, null, "CANCELLED",
+                LocalDateTime.of(2026, 12, 18, 12, 0), List.of(new OrderDishResponseDto(3L, 2)));
+        when(cancelOrderServicePort.cancelOrder(1L)).thenReturn(cancelled);
+        when(orderResponseMapper.toDetailResponse(cancelled)).thenReturn(detail);
+
+        assertSame(detail, orderHandler.cancelOrder(1L));
     }
 }

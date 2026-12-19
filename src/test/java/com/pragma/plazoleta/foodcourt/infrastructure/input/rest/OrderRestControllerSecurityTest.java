@@ -11,8 +11,10 @@ import com.pragma.plazoleta.foodcourt.domain.exception.EmployeeNotAssignedToRest
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderDishesException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidSecurityPinException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderCannotBeCancelledException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromCustomerException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromEmployeeRestaurantException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
@@ -55,6 +57,7 @@ class OrderRestControllerSecurityTest {
     private static final String ASSIGNMENT_URL = "/api/v1/orders/{orderId}/assignment";
     private static final String READY_URL = "/api/v1/orders/{orderId}/ready";
     private static final String DELIVERY_URL = "/api/v1/orders/{orderId}/delivery";
+    private static final String CANCELLATION_URL = "/api/v1/orders/{orderId}/cancellation";
     private static final String VALID_PIN_JSON = """
             { "securityPin": "482913" }
             """;
@@ -402,6 +405,54 @@ class OrderRestControllerSecurityTest {
         when(orderHandler.deliverOrder(any(), any())).thenThrow(new OrderNotFoundException());
 
         deliver(VALID_PIN_JSON).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void cancelOrder_withoutToken_returns401() throws Exception {
+        mockMvc.perform(patch(CANCELLATION_URL, 1L)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cancelOrder_withEmployeeRole_returns403() throws Exception {
+        asEmployee(patch(CANCELLATION_URL, 1L)).andExpect(status().isForbidden());
+
+        verify(orderHandler, never()).cancelOrder(any());
+    }
+
+    @Test
+    void cancelOrder_withOwnPendingOrder_returns200WithCancelledOrder() throws Exception {
+        when(orderHandler.cancelOrder(1L)).thenReturn(new OrderDetailResponseDto(1L, 7L, 10L, null,
+                "CANCELLED", LocalDateTime.of(2026, 12, 18, 12, 0), List.of(new OrderDishResponseDto(3L, 2))));
+
+        cancel().andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
+    @Test
+    void cancelOrder_whenOrderIsNotPending_returns409WithTheRequiredMessage() throws Exception {
+        when(orderHandler.cancelOrder(1L)).thenThrow(new OrderCannotBeCancelledException());
+
+        cancel().andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Lo sentimos, tu pedido ya está en preparación y no puede cancelarse"));
+    }
+
+    @Test
+    void cancelOrder_whenOrderBelongsToAnotherCustomer_returns403() throws Exception {
+        when(orderHandler.cancelOrder(1L)).thenThrow(new OrderNotFromCustomerException());
+
+        cancel().andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("El pedido no pertenece al cliente"));
+    }
+
+    @Test
+    void cancelOrder_whenOrderDoesNotExist_returns404() throws Exception {
+        when(orderHandler.cancelOrder(1L)).thenThrow(new OrderNotFoundException());
+
+        cancel().andExpect(status().isNotFound());
+    }
+
+    private ResultActions cancel() throws Exception {
+        return mockMvc.perform(patch(CANCELLATION_URL, 1L)
+                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))));
     }
 
     private ResultActions deliver(String body) throws Exception {

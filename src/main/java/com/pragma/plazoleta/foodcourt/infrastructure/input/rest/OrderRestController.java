@@ -113,4 +113,19 @@ public class OrderRestController {
                                                                @Valid @RequestBody OrderDeliveryRequestDto requestDto) {
         return ResponseEntity.ok(orderHandler.deliverOrder(orderId, requestDto));
     }
+
+    @Operation(summary = "Cancelar un pedido",
+            description = "Solo un CLIENTE, y únicamente sobre sus propios pedidos. Solo se pueden cancelar los "
+                    + "pedidos en estado PENDING; al cancelarse quedan en CANCELLED y el cliente puede hacer otro "
+                    + "pedido. Si el pedido está en otro estado se responde \"Lo sentimos, tu pedido ya está en "
+                    + "preparación y no puede cancelarse\".")
+    @ApiResponse(responseCode = "200", description = "Pedido cancelado")
+    @ApiResponse(responseCode = "401", description = "Token ausente, inválido o expirado", content = @Content)
+    @ApiResponse(responseCode = "403", description = "No es cliente o el pedido es de otro cliente", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Pedido inexistente", content = @Content)
+    @ApiResponse(responseCode = "409", description = "El pedido ya no está pendiente", content = @Content)
+    @PatchMapping("/{orderId}/cancellation")
+    public ResponseEntity<OrderDetailResponseDto> cancelOrder(@PathVariable Long orderId) {
+        return ResponseEntity.ok(orderHandler.cancelOrder(orderId));
+    }
 }

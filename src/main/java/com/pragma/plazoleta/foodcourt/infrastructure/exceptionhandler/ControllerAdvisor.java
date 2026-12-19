@@ -16,8 +16,10 @@ import com.pragma.plazoleta.foodcourt.domain.exception.InvalidPaginationExceptio
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidSecurityPinException;
 import com.pragma.plazoleta.foodcourt.domain.exception.NitAlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderCannotBeCancelledException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromCustomerException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromEmployeeRestaurantException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
@@ -112,7 +114,8 @@ public class ControllerAdvisor {
     }
 
     @ExceptionHandler({UserIsNotRestaurantOwnerException.class, EmployeeNotAssignedToRestaurantException.class,
-            OrderNotFromEmployeeRestaurantException.class, OrderNotAssignedToEmployeeException.class})
+            OrderNotFromEmployeeRestaurantException.class, OrderNotAssignedToEmployeeException.class,
+            OrderNotFromCustomerException.class})
     public ResponseEntity<Map<String, String>> handleForbidden(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
@@ -127,7 +130,8 @@ public class ControllerAdvisor {
     @ExceptionHandler({NitAlreadyExistsException.class, DishNameAlreadyExistsException.class,
             UserAlreadyExistsException.class, CustomerHasOrderInProgressException.class,
             OrderNotPendingException.class, OrderAlreadyAssignedException.class,
-            OrderNotInPreparationException.class, CustomerNotFoundException.class, OrderNotReadyException.class})
+            OrderNotInPreparationException.class, CustomerNotFoundException.class, OrderNotReadyException.class,
+            OrderCannotBeCancelledException.class})
     public ResponseEntity<Map<String, String>> handleConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
