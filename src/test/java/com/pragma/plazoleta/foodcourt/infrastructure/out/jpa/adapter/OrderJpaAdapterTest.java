@@ -155,4 +155,12 @@ class OrderJpaAdapterTest {
         assertTrue(orderJpaAdapter.markReadyIfInPreparation(1L, 15L, "482913"));
         assertFalse(orderJpaAdapter.markReadyIfInPreparation(1L, 15L, "482913"));
     }
+
+    @Test
+    void deliverIfReady_updatesOnlyReadyOrdersWithTheSamePin() {
+        when(orderRepository.deliver(1L, "482913", OrderStatus.READY, OrderStatus.DELIVERED)).thenReturn(1, 0);
+
+        assertTrue(orderJpaAdapter.deliverIfReady(1L, "482913"));
+        assertFalse(orderJpaAdapter.deliverIfReady(1L, "482913"));
+    }
 }

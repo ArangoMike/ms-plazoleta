@@ -9,12 +9,14 @@ import com.pragma.plazoleta.foodcourt.application.handler.IOrderHandler;
 import com.pragma.plazoleta.foodcourt.domain.exception.CustomerHasOrderInProgressException;
 import com.pragma.plazoleta.foodcourt.domain.exception.EmployeeNotAssignedToRestaurantException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderDishesException;
+import com.pragma.plazoleta.foodcourt.domain.exception.InvalidSecurityPinException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromEmployeeRestaurantException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotReadyException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
 import com.pragma.plazoleta.foodcourt.infrastructure.configuration.SecurityConfiguration;
@@ -52,6 +54,10 @@ class OrderRestControllerSecurityTest {
     private static final String ORDERS_URL = "/api/v1/orders";
     private static final String ASSIGNMENT_URL = "/api/v1/orders/{orderId}/assignment";
     private static final String READY_URL = "/api/v1/orders/{orderId}/ready";
+    private static final String DELIVERY_URL = "/api/v1/orders/{orderId}/delivery";
+    private static final String VALID_PIN_JSON = """
+            { "securityPin": "482913" }
+            """;
     private static final String VALID_ORDER_JSON = """
             {
               "restaurantId": 10,
@@ -321,6 +327,85 @@ class OrderRestControllerSecurityTest {
         asEmployee(patch(READY_URL, 1L))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.message").value("No fue posible notificar al cliente por SMS, intente de nuevo"));
+    }
+
+    @Test
+    void deliverOrder_withoutToken_returns401() throws Exception {
+        mockMvc.perform(patch(DELIVERY_URL, 1L).contentType(MediaType.APPLICATION_JSON).content(VALID_PIN_JSON))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void deliverOrder_withCustomerRole_returns403() throws Exception {
+        mockMvc.perform(patch(DELIVERY_URL, 1L)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER")))
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_PIN_JSON))
+                .andExpect(status().isForbidden());
+
+        verify(orderHandler, never()).deliverOrder(any(), any());
+    }
+
+    @Test
+    void deliverOrder_withMatchingPin_returns200WithDeliveredOrder() throws Exception {
+        when(orderHandler.deliverOrder(any(), any())).thenReturn(new OrderDetailResponseDto(1L, 7L, 10L, 15L,
+                "DELIVERED", LocalDateTime.of(2026, 12, 18, 12, 0), List.of(new OrderDishResponseDto(3L, 2))));
+
+        deliver(VALID_PIN_JSON)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DELIVERED"))
+                .andExpect(jsonPath("$.securityPin").doesNotExist());
+    }
+
+    @Test
+    void deliverOrder_withoutPin_returns400() throws Exception {
+        deliver("{}").andExpect(status().isBadRequest());
+
+        verify(orderHandler, never()).deliverOrder(any(), any());
+    }
+
+    @Test
+    void deliverOrder_withPinThatIsNotSixDigits_returns400() throws Exception {
+        deliver("""
+                { "securityPin": "12ab" }
+                """).andExpect(status().isBadRequest());
+
+        verify(orderHandler, never()).deliverOrder(any(), any());
+    }
+
+    @Test
+    void deliverOrder_whenPinDoesNotMatch_returns400WithMessage() throws Exception {
+        when(orderHandler.deliverOrder(any(), any())).thenThrow(new InvalidSecurityPinException());
+
+        deliver(VALID_PIN_JSON)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El pin de seguridad no es válido"));
+    }
+
+    @Test
+    void deliverOrder_whenOrderIsNotReady_returns409() throws Exception {
+        when(orderHandler.deliverOrder(any(), any())).thenThrow(new OrderNotReadyException());
+
+        deliver(VALID_PIN_JSON)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Solo se pueden entregar los pedidos en estado listo"));
+    }
+
+    @Test
+    void deliverOrder_whenOrderIsFromAnotherRestaurant_returns403() throws Exception {
+        when(orderHandler.deliverOrder(any(), any())).thenThrow(new OrderNotFromEmployeeRestaurantException());
+
+        deliver(VALID_PIN_JSON).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void deliverOrder_whenOrderDoesNotExist_returns404() throws Exception {
+        when(orderHandler.deliverOrder(any(), any())).thenThrow(new OrderNotFoundException());
+
+        deliver(VALID_PIN_JSON).andExpect(status().isNotFound());
+    }
+
+    private ResultActions deliver(String body) throws Exception {
+        return asEmployee(patch(DELIVERY_URL, 1L).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions asEmployee(MockHttpServletRequestBuilder request) throws Exception {

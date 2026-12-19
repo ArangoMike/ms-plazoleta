@@ -56,6 +56,7 @@ Este servicio **no emite tokens**: el login se hace en `ms-plazoleta-usuarios` (
 | `GET /api/v1/orders?status=PENDING&page=0&size=10` | Solo `EMPLOYEE`, y solo ve los pedidos de su restaurante |
 | `PATCH /api/v1/orders/{orderId}/assignment` | Solo `EMPLOYEE`, sobre pedidos pendientes de su restaurante |
 | `PATCH /api/v1/orders/{orderId}/ready` | Solo `EMPLOYEE` asignado al pedido; genera el pin y avisa al cliente por SMS |
+| `PATCH /api/v1/orders/{orderId}/delivery` | Solo `EMPLOYEE` del restaurante del pedido; exige el pin que recibió el cliente |
 | `POST /api/v1/restaurants/{restaurantId}/dishes` | Solo `OWNER`, y debe ser dueño del restaurante |
 | `PATCH /api/v1/dishes/{dishId}` | Solo `OWNER`, y debe ser dueño del restaurante del plato |
 | `PATCH /api/v1/dishes/{dishId}/status` | Solo `OWNER`, y debe ser dueño del restaurante del plato |

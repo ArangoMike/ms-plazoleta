@@ -2,10 +2,12 @@ package com.pragma.plazoleta.foodcourt.domain.model;
 
 import com.pragma.plazoleta.foodcourt.domain.exception.EmptyOrderException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderQuantityException;
+import com.pragma.plazoleta.foodcourt.domain.exception.InvalidSecurityPinException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotReadyException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RepeatedOrderDishException;
 import org.junit.jupiter.api.Test;
 
@@ -142,6 +144,48 @@ class OrderTest {
 
         assertThrows(OrderNotInPreparationException.class, () -> order.markReady(15L, "482913"));
         assertEquals("111111", order.getSecurityPin());
+    }
+
+    @Test
+    void deliver_whenReadyAndPinMatches_movesToDeliveredAndClearsPin() {
+        Order order = readyOrder();
+
+        order.deliver("482913");
+
+        assertEquals(OrderStatus.DELIVERED, order.getStatus());
+        assertNull(order.getSecurityPin());
+    }
+
+    @Test
+    void deliver_whenPinDoesNotMatch_throwsInvalidSecurityPinAndKeepsOrderReady() {
+        Order order = readyOrder();
+
+        assertThrows(InvalidSecurityPinException.class, () -> order.deliver("000000"));
+        assertThrows(InvalidSecurityPinException.class, () -> order.deliver(null));
+        assertEquals(OrderStatus.READY, order.getStatus());
+        assertEquals("482913", order.getSecurityPin());
+    }
+
+    @Test
+    void deliver_whenNotReady_throwsOrderNotReady() {
+        Order order = new Order(1L, 7L, 10L, 15L, OrderStatus.IN_PREPARATION, null, List.of(new OrderDish(1L, 1)), null);
+
+        assertThrows(OrderNotReadyException.class, () -> order.deliver("482913"));
+    }
+
+    @Test
+    void deliver_whenAlreadyDelivered_cannotChangeAgain() {
+        Order order = readyOrder();
+        order.deliver("482913");
+
+        assertThrows(OrderNotReadyException.class, () -> order.deliver("482913"));
+        assertThrows(OrderAlreadyAssignedException.class, () -> order.assignTo(16L));
+        assertThrows(OrderNotInPreparationException.class, () -> order.markReady(15L, "111111"));
+        assertEquals(OrderStatus.DELIVERED, order.getStatus());
+    }
+
+    private Order readyOrder() {
+        return new Order(1L, 7L, 10L, 15L, OrderStatus.READY, null, List.of(new OrderDish(1L, 1)), "482913");
     }
 
     private Order orderWith(List<OrderDish> dishes) {

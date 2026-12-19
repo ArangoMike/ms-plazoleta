@@ -2,16 +2,20 @@ package com.pragma.plazoleta.foodcourt.domain.model;
 
 import com.pragma.plazoleta.foodcourt.domain.exception.EmptyOrderException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderQuantityException;
+import com.pragma.plazoleta.foodcourt.domain.exception.InvalidSecurityPinException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotReadyException;
 import com.pragma.plazoleta.foodcourt.domain.exception.RepeatedOrderDishException;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -81,8 +85,25 @@ public class Order {
         this.securityPin = securityPin;
     }
 
+    public void deliver(String securityPin) {
+        if (status != OrderStatus.READY) {
+            throw new OrderNotReadyException();
+        }
+        if (!matchesSecurityPin(securityPin)) {
+            throw new InvalidSecurityPinException();
+        }
+        this.status = OrderStatus.DELIVERED;
+        this.securityPin = null;
+    }
+
     public boolean isAssignedTo(Long employeeId) {
         return this.employeeId != null && this.employeeId.equals(employeeId);
+    }
+
+    private boolean matchesSecurityPin(String candidate) {
+        return securityPin != null && candidate != null
+                && MessageDigest.isEqual(securityPin.getBytes(StandardCharsets.UTF_8),
+                candidate.getBytes(StandardCharsets.UTF_8));
     }
 
     private boolean hasNoDishes() {
