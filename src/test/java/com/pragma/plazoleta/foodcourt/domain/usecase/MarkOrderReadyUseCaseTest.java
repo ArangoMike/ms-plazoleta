@@ -7,20 +7,25 @@ import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationExce
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderDish;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
+import com.pragma.plazoleta.foodcourt.domain.model.OrderStatusChange;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.INotificationPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.ISecurityPinGeneratorPort;
+import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IUserClientPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,6 +47,9 @@ class MarkOrderReadyUseCaseTest {
     private static final Long EMPLOYEE_ID = 15L;
     private static final Long CUSTOMER_ID = 7L;
     private static final Long ORDER_ID = 1L;
+    private static final ZoneId ZONE = ZoneId.of("America/Bogota");
+    private static final Instant NOW = Instant.parse("2026-12-19T17:00:00Z");
+    private static final LocalDateTime CHANGED_AT = LocalDateTime.ofInstant(NOW, ZONE);
     private static final String PIN = "482913";
     private static final String PHONE = "+573005698325";
 
@@ -54,11 +63,14 @@ class MarkOrderReadyUseCaseTest {
     private ISecurityPinGeneratorPort securityPinGeneratorPort;
     @Mock
     private IAuthenticatedUserPort authenticatedUserPort;
-    @InjectMocks
+    @Mock
+    private ITraceabilityPort traceabilityPort;
     private MarkOrderReadyUseCase markOrderReadyUseCase;
 
     @BeforeEach
     void setUp() {
+        markOrderReadyUseCase = new MarkOrderReadyUseCase(orderPersistencePort, userClientPort, notificationPort,
+                securityPinGeneratorPort, authenticatedUserPort, traceabilityPort, Clock.fixed(NOW, ZONE));
         when(authenticatedUserPort.getCurrentUserId()).thenReturn(EMPLOYEE_ID);
         when(securityPinGeneratorPort.generate()).thenReturn(PIN);
         when(userClientPort.findPhoneByUserId(CUSTOMER_ID)).thenReturn(Optional.of(PHONE));
@@ -76,6 +88,8 @@ class MarkOrderReadyUseCaseTest {
         assertEquals(OrderStatus.READY, result.getStatus());
         assertEquals(PIN, result.getSecurityPin());
         verify(orderPersistencePort).markReadyIfInPreparation(ORDER_ID, EMPLOYEE_ID, PIN);
+        verify(traceabilityPort).registerStatusChange(new OrderStatusChange(ORDER_ID, CUSTOMER_ID, 10L,
+                EMPLOYEE_ID, OrderStatus.IN_PREPARATION, OrderStatus.READY, CHANGED_AT));
         verify(notificationPort).sendSms(PHONE, "Tu pedido #1 está listo. Preséntate con el pin 482913 para reclamarlo.");
     }
 
@@ -123,6 +137,20 @@ class MarkOrderReadyUseCaseTest {
         when(orderPersistencePort.markReadyIfInPreparation(ORDER_ID, EMPLOYEE_ID, PIN)).thenReturn(false);
 
         assertThrows(OrderNotInPreparationException.class, () -> markOrderReadyUseCase.markOrderReady(ORDER_ID));
+        verify(notificationPort, never()).sendSms(anyString(), anyString());
+        verify(traceabilityPort, never()).registerStatusChange(any());
+    }
+
+    @Test
+    void markOrderReady_whenTraceabilityFails_doesNotNotifyTheCustomer() {
+        when(orderPersistencePort.findById(ORDER_ID)).thenReturn(Optional.of(orderInPreparationAssignedTo(EMPLOYEE_ID)));
+        IllegalStateException failure = new IllegalStateException("traceability unavailable");
+        doThrow(failure).when(traceabilityPort).registerStatusChange(any());
+
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                () -> markOrderReadyUseCase.markOrderReady(ORDER_ID));
+
+        assertSame(failure, thrown);
         verify(notificationPort, never()).sendSms(anyString(), anyString());
     }
 
