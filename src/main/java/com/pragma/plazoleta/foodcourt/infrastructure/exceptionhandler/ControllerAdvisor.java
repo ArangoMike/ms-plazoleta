@@ -32,6 +32,7 @@ import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotOwnerException;
 import com.pragma.plazoleta.foodcourt.domain.exception.UserIsNotRestaurantOwnerException;
 import com.pragma.plazoleta.foodcourt.infrastructure.exception.MessagingServiceUnavailableException;
 import com.pragma.plazoleta.foodcourt.infrastructure.exception.NoDataFoundException;
+import com.pragma.plazoleta.foodcourt.infrastructure.exception.TraceabilityServiceUnavailableException;
 import com.pragma.plazoleta.foodcourt.infrastructure.exception.UnauthenticatedUserException;
 import com.pragma.plazoleta.foodcourt.infrastructure.exception.UsersServiceUnavailableException;
 import lombok.extern.slf4j.Slf4j;
@@ -148,6 +149,14 @@ public class ControllerAdvisor {
     public ResponseEntity<Map<String, String>> handleMessagingServiceUnavailable(
             MessagingServiceUnavailableException ex) {
         log.error("Messaging service unavailable", ex);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
+    }
+
+    @ExceptionHandler(TraceabilityServiceUnavailableException.class)
+    public ResponseEntity<Map<String, String>> handleTraceabilityServiceUnavailable(
+            TraceabilityServiceUnavailableException ex) {
+        log.error("Traceability service unavailable", ex);
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(Collections.singletonMap(MESSAGE, ex.getMessage()));
     }
