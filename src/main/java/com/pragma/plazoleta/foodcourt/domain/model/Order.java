@@ -4,7 +4,9 @@ import com.pragma.plazoleta.foodcourt.domain.exception.EmptyOrderException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidOrderQuantityException;
 import com.pragma.plazoleta.foodcourt.domain.exception.InvalidSecurityPinException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderAlreadyAssignedException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderCannotBeCancelledException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotAssignedToEmployeeException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromCustomerException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotReadyException;
@@ -94,6 +96,20 @@ public class Order {
         }
         this.status = OrderStatus.DELIVERED;
         this.securityPin = null;
+    }
+
+    public void cancel(Long customerId) {
+        if (!belongsToCustomer(customerId)) {
+            throw new OrderNotFromCustomerException();
+        }
+        if (status != OrderStatus.PENDING) {
+            throw new OrderCannotBeCancelledException();
+        }
+        this.status = OrderStatus.CANCELLED;
+    }
+
+    public boolean belongsToCustomer(Long customerId) {
+        return this.customerId != null && this.customerId.equals(customerId);
     }
 
     public boolean isAssignedTo(Long employeeId) {

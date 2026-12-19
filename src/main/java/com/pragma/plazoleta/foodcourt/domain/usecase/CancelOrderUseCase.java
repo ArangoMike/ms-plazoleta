@@ -1,0 +1,32 @@
+package com.pragma.plazoleta.foodcourt.domain.usecase;
+
+import com.pragma.plazoleta.foodcourt.domain.api.ICancelOrderServicePort;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderCannotBeCancelledException;
+import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
+import com.pragma.plazoleta.foodcourt.domain.model.Order;
+import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
+import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
+
+public class CancelOrderUseCase implements ICancelOrderServicePort {
+
+    private final IOrderPersistencePort orderPersistencePort;
+    private final IAuthenticatedUserPort authenticatedUserPort;
+
+    public CancelOrderUseCase(IOrderPersistencePort orderPersistencePort,
+                              IAuthenticatedUserPort authenticatedUserPort) {
+        this.orderPersistencePort = orderPersistencePort;
+        this.authenticatedUserPort = authenticatedUserPort;
+    }
+
+    @Override
+    public Order cancelOrder(Long orderId) {
+        Long customerId = authenticatedUserPort.getCurrentUserId();
+        Order order = orderPersistencePort.findById(orderId)
+                .orElseThrow(OrderNotFoundException::new);
+        order.cancel(customerId);
+        if (!orderPersistencePort.cancelIfPending(orderId, customerId)) {
+            throw new OrderCannotBeCancelledException();
+        }
+        return order;
+    }
+}

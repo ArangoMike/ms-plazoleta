@@ -163,4 +163,12 @@ class OrderJpaAdapterTest {
         assertTrue(orderJpaAdapter.deliverIfReady(1L, "482913"));
         assertFalse(orderJpaAdapter.deliverIfReady(1L, "482913"));
     }
+
+    @Test
+    void cancelIfPending_updatesOnlyPendingOrdersOfTheCustomer() {
+        when(orderRepository.cancel(1L, 7L, OrderStatus.PENDING, OrderStatus.CANCELLED)).thenReturn(1, 0);
+
+        assertTrue(orderJpaAdapter.cancelIfPending(1L, 7L));
+        assertFalse(orderJpaAdapter.cancelIfPending(1L, 7L));
+    }
 }

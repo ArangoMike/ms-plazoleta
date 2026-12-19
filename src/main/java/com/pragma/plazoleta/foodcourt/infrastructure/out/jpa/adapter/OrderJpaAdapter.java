@@ -77,6 +77,11 @@ public class OrderJpaAdapter implements IOrderPersistencePort {
         return orderRepository.deliver(orderId, securityPin, OrderStatus.READY, OrderStatus.DELIVERED) == 1;
     }
 
+    @Override
+    public boolean cancelIfPending(Long orderId, Long customerId) {
+        return orderRepository.cancel(orderId, customerId, OrderStatus.PENDING, OrderStatus.CANCELLED) == 1;
+    }
+
     private OrderDishEntity toOrderDishEntity(OrderDish dish) {
         OrderDishEntity entity = new OrderDishEntity();
         entity.setDish(dishRepository.getReferenceById(dish.dishId()));
