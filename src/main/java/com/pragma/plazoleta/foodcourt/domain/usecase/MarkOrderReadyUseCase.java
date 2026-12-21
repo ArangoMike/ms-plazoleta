@@ -6,15 +6,12 @@ import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
-import com.pragma.plazoleta.foodcourt.domain.model.OrderStatusChange;
+import com.pragma.plazoleta.foodcourt.domain.service.OrderStatusChangeRecorder;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.INotificationPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.ISecurityPinGeneratorPort;
-import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IUserClientPort;
-
-import java.time.Clock;
 
 public class MarkOrderReadyUseCase implements IMarkOrderReadyServicePort {
 
@@ -26,23 +23,20 @@ public class MarkOrderReadyUseCase implements IMarkOrderReadyServicePort {
     private final INotificationPort notificationPort;
     private final ISecurityPinGeneratorPort securityPinGeneratorPort;
     private final IAuthenticatedUserPort authenticatedUserPort;
-    private final ITraceabilityPort traceabilityPort;
-    private final Clock clock;
+    private final OrderStatusChangeRecorder orderStatusChangeRecorder;
 
     public MarkOrderReadyUseCase(IOrderPersistencePort orderPersistencePort,
                                  IUserClientPort userClientPort,
                                  INotificationPort notificationPort,
                                  ISecurityPinGeneratorPort securityPinGeneratorPort,
                                  IAuthenticatedUserPort authenticatedUserPort,
-                                 ITraceabilityPort traceabilityPort,
-                                 Clock clock) {
+                                 OrderStatusChangeRecorder orderStatusChangeRecorder) {
         this.orderPersistencePort = orderPersistencePort;
         this.userClientPort = userClientPort;
         this.notificationPort = notificationPort;
         this.securityPinGeneratorPort = securityPinGeneratorPort;
         this.authenticatedUserPort = authenticatedUserPort;
-        this.traceabilityPort = traceabilityPort;
-        this.clock = clock;
+        this.orderStatusChangeRecorder = orderStatusChangeRecorder;
     }
 
     @Override
@@ -56,8 +50,7 @@ public class MarkOrderReadyUseCase implements IMarkOrderReadyServicePort {
         if (!orderPersistencePort.markReadyIfInPreparation(orderId, employeeId, order.getSecurityPin())) {
             throw new OrderNotInPreparationException();
         }
-        traceabilityPort.registerStatusChange(
-                OrderStatusChange.of(order, OrderStatus.IN_PREPARATION, employeeId, clock.instant()));
+        orderStatusChangeRecorder.record(order, OrderStatus.IN_PREPARATION, employeeId);
         notificationPort.sendSms(customerPhone,
                 READY_MESSAGE.formatted(order.getId(), order.getSecurityPin()));
         return order;

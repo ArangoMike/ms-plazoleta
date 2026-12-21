@@ -8,11 +8,10 @@ import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotReadyException;
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderDish;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
-import com.pragma.plazoleta.foodcourt.domain.model.OrderStatusChange;
+import com.pragma.plazoleta.foodcourt.domain.service.OrderStatusChangeRecorder;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
-import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,10 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
-import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -46,8 +42,6 @@ class DeliverOrderUseCaseTest {
     private static final Long EMPLOYEE_ID = 16L;
     private static final Long RESTAURANT_ID = 10L;
     private static final Long ORDER_ID = 1L;
-    private static final ZoneId ZONE = ZoneId.of("America/Bogota");
-    private static final Instant NOW = Instant.parse("2026-12-19T17:00:00Z");
     private static final String PIN = "482913";
 
     @Mock
@@ -57,12 +51,13 @@ class DeliverOrderUseCaseTest {
     @Mock
     private IAuthenticatedUserPort authenticatedUserPort;
     @Mock
-    private ITraceabilityPort traceabilityPort;
+    private OrderStatusChangeRecorder orderStatusChangeRecorder;
     private DeliverOrderUseCase deliverOrderUseCase;
 
     @BeforeEach
     void setUp() {
-        deliverOrderUseCase = new DeliverOrderUseCase(orderPersistencePort, restaurantEmployeePersistencePort, authenticatedUserPort, traceabilityPort, Clock.fixed(NOW, ZONE));
+        deliverOrderUseCase = new DeliverOrderUseCase(orderPersistencePort, restaurantEmployeePersistencePort,
+                authenticatedUserPort, orderStatusChangeRecorder);
         when(authenticatedUserPort.getCurrentUserId()).thenReturn(EMPLOYEE_ID);
         when(restaurantEmployeePersistencePort.findRestaurantIdByEmployeeId(EMPLOYEE_ID))
                 .thenReturn(Optional.of(RESTAURANT_ID));
@@ -79,8 +74,7 @@ class DeliverOrderUseCaseTest {
         assertSame(order, result);
         assertEquals(OrderStatus.DELIVERED, result.getStatus());
         assertNull(result.getSecurityPin());
-        verify(traceabilityPort).registerStatusChange(new OrderStatusChange(ORDER_ID, 7L, RESTAURANT_ID,
-                EMPLOYEE_ID, OrderStatus.READY, OrderStatus.DELIVERED, NOW));
+        verify(orderStatusChangeRecorder).record(order, OrderStatus.READY, EMPLOYEE_ID);
     }
 
     @Test
@@ -143,7 +137,7 @@ class DeliverOrderUseCaseTest {
         when(orderPersistencePort.deliverIfReady(ORDER_ID, PIN)).thenReturn(false);
 
         assertThrows(OrderNotReadyException.class, () -> deliverOrderUseCase.deliverOrder(ORDER_ID, PIN));
-        verify(traceabilityPort, never()).registerStatusChange(any());
+        verify(orderStatusChangeRecorder, never()).record(any(), any(), any());
     }
 
     private Order order(Long restaurantId, OrderStatus status, String securityPin) {

@@ -7,32 +7,26 @@ import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromEmployeeRestaurantException;
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
-import com.pragma.plazoleta.foodcourt.domain.model.OrderStatusChange;
+import com.pragma.plazoleta.foodcourt.domain.service.OrderStatusChangeRecorder;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
-import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
-
-import java.time.Clock;
 
 public class AssignOrderUseCase implements IAssignOrderServicePort {
 
     private final IOrderPersistencePort orderPersistencePort;
     private final IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort;
     private final IAuthenticatedUserPort authenticatedUserPort;
-    private final ITraceabilityPort traceabilityPort;
-    private final Clock clock;
+    private final OrderStatusChangeRecorder orderStatusChangeRecorder;
 
     public AssignOrderUseCase(IOrderPersistencePort orderPersistencePort,
                               IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort,
                               IAuthenticatedUserPort authenticatedUserPort,
-                              ITraceabilityPort traceabilityPort,
-                              Clock clock) {
+                              OrderStatusChangeRecorder orderStatusChangeRecorder) {
         this.orderPersistencePort = orderPersistencePort;
         this.restaurantEmployeePersistencePort = restaurantEmployeePersistencePort;
         this.authenticatedUserPort = authenticatedUserPort;
-        this.traceabilityPort = traceabilityPort;
-        this.clock = clock;
+        this.orderStatusChangeRecorder = orderStatusChangeRecorder;
     }
 
     @Override
@@ -49,8 +43,7 @@ public class AssignOrderUseCase implements IAssignOrderServicePort {
         if (!orderPersistencePort.assignEmployeeIfPending(orderId, employeeId)) {
             throw new OrderAlreadyAssignedException();
         }
-        traceabilityPort.registerStatusChange(
-                OrderStatusChange.of(order, OrderStatus.PENDING, employeeId, clock.instant()));
+        orderStatusChangeRecorder.record(order, OrderStatus.PENDING, employeeId);
         return order;
     }
 }

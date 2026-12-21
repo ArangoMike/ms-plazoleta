@@ -6,6 +6,7 @@ public record TraceClientRequestDto(
         Long orderId,
         Long customerId,
         Long restaurantId,
+        Long ownerId,
         Long employeeId,
         String previousStatus,
         String newStatus,

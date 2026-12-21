@@ -31,7 +31,7 @@ public class TraceabilityRestClientAdapter implements ITraceabilityPort {
 
     private TraceClientRequestDto toRequest(OrderStatusChange change) {
         return new TraceClientRequestDto(change.orderId(), change.customerId(), change.restaurantId(),
-                change.employeeId(), nameOf(change.previousStatus()), nameOf(change.newStatus()),
+                change.ownerId(), change.employeeId(), nameOf(change.previousStatus()), nameOf(change.newStatus()),
                 change.changedAt());
     }
 

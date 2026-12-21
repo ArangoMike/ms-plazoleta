@@ -13,6 +13,7 @@ import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantOrdersServicePor
 import com.pragma.plazoleta.foodcourt.domain.api.IListRestaurantsServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IMarkOrderReadyServicePort;
 import com.pragma.plazoleta.foodcourt.domain.api.IUpdateDishServicePort;
+import com.pragma.plazoleta.foodcourt.domain.service.OrderStatusChangeRecorder;
 import com.pragma.plazoleta.foodcourt.domain.service.RestaurantOwnershipValidator;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.ICategoryPersistencePort;
@@ -157,13 +158,13 @@ public class BeanConfiguration {
     @Bean
     public ICreateOrderServicePort createOrderServicePort() {
         return new CreateOrderUseCase(orderPersistencePort(), dishPersistencePort(), restaurantPersistencePort(),
-                authenticatedUserPort(), traceabilityPort(), clock());
+                authenticatedUserPort(), orderStatusChangeRecorder(), clock());
     }
 
     @Bean
     public IAssignOrderServicePort assignOrderServicePort() {
         return new AssignOrderUseCase(orderPersistencePort(), restaurantEmployeePersistencePort(),
-                authenticatedUserPort(), traceabilityPort(), clock());
+                authenticatedUserPort(), orderStatusChangeRecorder());
     }
 
     @Bean
@@ -177,6 +178,11 @@ public class BeanConfiguration {
     }
 
     @Bean
+    public OrderStatusChangeRecorder orderStatusChangeRecorder() {
+        return new OrderStatusChangeRecorder(traceabilityPort(), restaurantPersistencePort(), clock());
+    }
+
+    @Bean
     public ISecurityPinGeneratorPort securityPinGeneratorPort() {
         return new SecureRandomPinGeneratorAdapter();
     }
@@ -184,18 +190,18 @@ public class BeanConfiguration {
     @Bean
     public IMarkOrderReadyServicePort markOrderReadyServicePort() {
         return new MarkOrderReadyUseCase(orderPersistencePort(), userClientPort(), notificationPort(),
-                securityPinGeneratorPort(), authenticatedUserPort(), traceabilityPort(), clock());
+                securityPinGeneratorPort(), authenticatedUserPort(), orderStatusChangeRecorder());
     }
 
     @Bean
     public ICancelOrderServicePort cancelOrderServicePort() {
-        return new CancelOrderUseCase(orderPersistencePort(), authenticatedUserPort(), traceabilityPort(), clock());
+        return new CancelOrderUseCase(orderPersistencePort(), authenticatedUserPort(), orderStatusChangeRecorder());
     }
 
     @Bean
     public IDeliverOrderServicePort deliverOrderServicePort() {
         return new DeliverOrderUseCase(orderPersistencePort(), restaurantEmployeePersistencePort(),
-                authenticatedUserPort(), traceabilityPort(), clock());
+                authenticatedUserPort(), orderStatusChangeRecorder());
     }
 
     @Bean
