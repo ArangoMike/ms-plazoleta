@@ -43,13 +43,14 @@ class TraceabilityRestClientAdapterTest {
                 .andExpect(jsonPath("$.orderId").value(1))
                 .andExpect(jsonPath("$.customerId").value(7))
                 .andExpect(jsonPath("$.restaurantId").value(10))
+                .andExpect(jsonPath("$.ownerId").value(2))
                 .andExpect(jsonPath("$.employeeId").value(15))
                 .andExpect(jsonPath("$.previousStatus").value("PENDING"))
                 .andExpect(jsonPath("$.newStatus").value("IN_PREPARATION"))
                 .andExpect(jsonPath("$.changedAt").value("2026-12-19T17:05:30Z"))
                 .andRespond(withStatus(HttpStatus.CREATED));
 
-        assertDoesNotThrow(() -> adapter.registerStatusChange(new OrderStatusChange(1L, 7L, 10L, 15L,
+        assertDoesNotThrow(() -> adapter.registerStatusChange(new OrderStatusChange(1L, 7L, 10L, 2L, 15L,
                 OrderStatus.PENDING, OrderStatus.IN_PREPARATION, CHANGED_AT)));
         server.verify();
     }
@@ -62,7 +63,7 @@ class TraceabilityRestClientAdapterTest {
                 .andExpect(jsonPath("$.newStatus").value("PENDING"))
                 .andRespond(withStatus(HttpStatus.CREATED));
 
-        adapter.registerStatusChange(new OrderStatusChange(1L, 7L, 10L, null, null, OrderStatus.PENDING, CHANGED_AT));
+        adapter.registerStatusChange(new OrderStatusChange(1L, 7L, 10L, 2L, null, null, OrderStatus.PENDING, CHANGED_AT));
         server.verify();
     }
 
@@ -70,7 +71,7 @@ class TraceabilityRestClientAdapterTest {
     void registerStatusChange_whenTraceabilityFails_throwsServiceUnavailable() {
         server.expect(requestTo(TRACES_URL)).andRespond(withServerError());
 
-        OrderStatusChange change = new OrderStatusChange(1L, 7L, 10L, null, null, OrderStatus.PENDING, CHANGED_AT);
+        OrderStatusChange change = new OrderStatusChange(1L, 7L, 10L, 2L, null, null, OrderStatus.PENDING, CHANGED_AT);
         assertThrows(TraceabilityServiceUnavailableException.class, () -> adapter.registerStatusChange(change));
     }
 }
