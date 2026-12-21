@@ -24,4 +24,12 @@ public class RestClientConfiguration {
                 .requestInterceptor(new BearerTokenPropagationInterceptor())
                 .build();
     }
+
+    @Bean
+    public RestClient traceabilityRestClient(RestClient.Builder builder,
+                                             @Value("${app.clients.traceability.base-url}") String baseUrl) {
+        return builder.baseUrl(baseUrl)
+                .requestInterceptor(new BearerTokenPropagationInterceptor())
+                .build();
+    }
 }

@@ -30,7 +30,7 @@ infrastructure/  → adaptadores: REST y seguridad (entrada), JPA, cliente HTTP 
    copy ..\ms-plazoleta-usuarios\keys\public.pem keys\public.pem
    ```
    La carpeta `keys/` está en `.gitignore`.
-3. Levantar `ms-mensajeria` (8083) para que funcione la notificación de pedido listo (HU-14).
+3. Levantar `ms-mensajeria` (8083) para que funcione la notificación de pedido listo (HU-14) y `ms-trazabilidad` (8084) para que se registren los cambios de estado de los pedidos (HU-17). Si alguno no responde, la operación devuelve `503` y no se guarda nada.
 4. Levantar la base de datos:
    ```
    docker compose up -d

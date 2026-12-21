@@ -10,10 +10,12 @@ import com.pragma.plazoleta.foodcourt.domain.model.Dish;
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderDish;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
+import com.pragma.plazoleta.foodcourt.domain.model.OrderStatusChange;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
+import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -54,13 +56,15 @@ class CreateOrderUseCaseTest {
     private IRestaurantPersistencePort restaurantPersistencePort;
     @Mock
     private IAuthenticatedUserPort authenticatedUserPort;
+    @Mock
+    private ITraceabilityPort traceabilityPort;
 
     private CreateOrderUseCase createOrderUseCase;
 
     @BeforeEach
     void setUp() {
         createOrderUseCase = new CreateOrderUseCase(orderPersistencePort, dishPersistencePort,
-                restaurantPersistencePort, authenticatedUserPort, Clock.fixed(NOW, ZONE));
+                restaurantPersistencePort, authenticatedUserPort, traceabilityPort, Clock.fixed(NOW, ZONE));
     }
 
     @Test
@@ -72,7 +76,9 @@ class CreateOrderUseCaseTest {
                 .thenReturn(false);
         when(dishPersistencePort.findAllByIds(Set.of(1L, 2L)))
                 .thenReturn(List.of(dish(1L, RESTAURANT_ID, true), dish(2L, RESTAURANT_ID, true)));
-        Order saved = new Order();
+        LocalDateTime createdAt = LocalDateTime.ofInstant(NOW, ZONE);
+        Order saved = new Order(99L, CUSTOMER_ID, RESTAURANT_ID, null, OrderStatus.PENDING, createdAt,
+                order.getDishes(), null);
         when(orderPersistencePort.saveOrder(any(Order.class))).thenReturn(saved);
 
         Order result = createOrderUseCase.createOrder(order);
@@ -88,6 +94,8 @@ class CreateOrderUseCaseTest {
         assertEquals(OrderStatus.PENDING, toSave.getStatus());
         assertEquals(LocalDateTime.ofInstant(NOW, ZONE), toSave.getCreatedAt());
         assertEquals(2, toSave.getDishes().size());
+        verify(traceabilityPort).registerStatusChange(new OrderStatusChange(99L, CUSTOMER_ID, RESTAURANT_ID,
+                null, null, OrderStatus.PENDING, NOW));
     }
 
     @Test
@@ -138,6 +146,7 @@ class CreateOrderUseCaseTest {
         assertThrows(CustomerHasOrderInProgressException.class, () -> createOrderUseCase.createOrder(order));
 
         verify(orderPersistencePort, never()).saveOrder(any());
+        verifyNoInteractions(traceabilityPort);
         verifyNoInteractions(dishPersistencePort);
     }
 

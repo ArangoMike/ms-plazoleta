@@ -22,6 +22,7 @@ import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.ISecurityPinGeneratorPort;
+import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IUserClientPort;
 import com.pragma.plazoleta.foodcourt.domain.usecase.AssignOrderUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.CancelOrderUseCase;
@@ -37,6 +38,7 @@ import com.pragma.plazoleta.foodcourt.domain.usecase.ListRestaurantsUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.MarkOrderReadyUseCase;
 import com.pragma.plazoleta.foodcourt.domain.usecase.UpdateDishUseCase;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.client.adapter.MessagingRestClientAdapter;
+import com.pragma.plazoleta.foodcourt.infrastructure.out.client.adapter.TraceabilityRestClientAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.client.adapter.UserRestClientAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.CategoryJpaAdapter;
 import com.pragma.plazoleta.foodcourt.infrastructure.out.jpa.adapter.DishJpaAdapter;
@@ -73,6 +75,7 @@ public class BeanConfiguration {
     private final IOrderEntityMapper orderEntityMapper;
     private final RestClient usersRestClient;
     private final RestClient messagingRestClient;
+    private final RestClient traceabilityRestClient;
 
     @Bean
     public IRestaurantPersistencePort restaurantPersistencePort() {
@@ -154,18 +157,23 @@ public class BeanConfiguration {
     @Bean
     public ICreateOrderServicePort createOrderServicePort() {
         return new CreateOrderUseCase(orderPersistencePort(), dishPersistencePort(), restaurantPersistencePort(),
-                authenticatedUserPort(), clock());
+                authenticatedUserPort(), traceabilityPort(), clock());
     }
 
     @Bean
     public IAssignOrderServicePort assignOrderServicePort() {
         return new AssignOrderUseCase(orderPersistencePort(), restaurantEmployeePersistencePort(),
-                authenticatedUserPort());
+                authenticatedUserPort(), traceabilityPort(), clock());
     }
 
     @Bean
     public INotificationPort notificationPort() {
         return new MessagingRestClientAdapter(messagingRestClient);
+    }
+
+    @Bean
+    public ITraceabilityPort traceabilityPort() {
+        return new TraceabilityRestClientAdapter(traceabilityRestClient);
     }
 
     @Bean
@@ -176,18 +184,18 @@ public class BeanConfiguration {
     @Bean
     public IMarkOrderReadyServicePort markOrderReadyServicePort() {
         return new MarkOrderReadyUseCase(orderPersistencePort(), userClientPort(), notificationPort(),
-                securityPinGeneratorPort(), authenticatedUserPort());
+                securityPinGeneratorPort(), authenticatedUserPort(), traceabilityPort(), clock());
     }
 
     @Bean
     public ICancelOrderServicePort cancelOrderServicePort() {
-        return new CancelOrderUseCase(orderPersistencePort(), authenticatedUserPort());
+        return new CancelOrderUseCase(orderPersistencePort(), authenticatedUserPort(), traceabilityPort(), clock());
     }
 
     @Bean
     public IDeliverOrderServicePort deliverOrderServicePort() {
         return new DeliverOrderUseCase(orderPersistencePort(), restaurantEmployeePersistencePort(),
-                authenticatedUserPort());
+                authenticatedUserPort(), traceabilityPort(), clock());
     }
 
     @Bean

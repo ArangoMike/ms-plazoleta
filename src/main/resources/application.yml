@@ -31,6 +31,8 @@ app:
       base-url: ${USERS_SERVICE_URL:http://localhost:8081}
     messaging:
       base-url: ${MESSAGING_SERVICE_URL:http://localhost:8083}
+    traceability:
+      base-url: ${TRACEABILITY_SERVICE_URL:http://localhost:8084}
   security:
     jwt:
       issuer: ms-plazoleta-users
