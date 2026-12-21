@@ -5,28 +5,22 @@ import com.pragma.plazoleta.foodcourt.domain.exception.OrderCannotBeCancelledExc
 import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
-import com.pragma.plazoleta.foodcourt.domain.model.OrderStatusChange;
+import com.pragma.plazoleta.foodcourt.domain.service.OrderStatusChangeRecorder;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
-import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
-
-import java.time.Clock;
 
 public class CancelOrderUseCase implements ICancelOrderServicePort {
 
     private final IOrderPersistencePort orderPersistencePort;
     private final IAuthenticatedUserPort authenticatedUserPort;
-    private final ITraceabilityPort traceabilityPort;
-    private final Clock clock;
+    private final OrderStatusChangeRecorder orderStatusChangeRecorder;
 
     public CancelOrderUseCase(IOrderPersistencePort orderPersistencePort,
                               IAuthenticatedUserPort authenticatedUserPort,
-                              ITraceabilityPort traceabilityPort,
-                              Clock clock) {
+                              OrderStatusChangeRecorder orderStatusChangeRecorder) {
         this.orderPersistencePort = orderPersistencePort;
         this.authenticatedUserPort = authenticatedUserPort;
-        this.traceabilityPort = traceabilityPort;
-        this.clock = clock;
+        this.orderStatusChangeRecorder = orderStatusChangeRecorder;
     }
 
     @Override
@@ -38,8 +32,7 @@ public class CancelOrderUseCase implements ICancelOrderServicePort {
         if (!orderPersistencePort.cancelIfPending(orderId, customerId)) {
             throw new OrderCannotBeCancelledException();
         }
-        traceabilityPort.registerStatusChange(
-                OrderStatusChange.of(order, OrderStatus.PENDING, null, clock.instant()));
+        orderStatusChangeRecorder.record(order, OrderStatus.PENDING, null);
         return order;
     }
 }

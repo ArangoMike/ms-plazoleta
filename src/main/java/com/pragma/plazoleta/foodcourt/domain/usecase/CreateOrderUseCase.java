@@ -7,12 +7,11 @@ import com.pragma.plazoleta.foodcourt.domain.exception.RestaurantNotFoundExcepti
 import com.pragma.plazoleta.foodcourt.domain.model.Dish;
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
-import com.pragma.plazoleta.foodcourt.domain.model.OrderStatusChange;
+import com.pragma.plazoleta.foodcourt.domain.service.OrderStatusChangeRecorder;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IRestaurantPersistencePort;
-import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -25,20 +24,20 @@ public class CreateOrderUseCase implements ICreateOrderServicePort {
     private final IDishPersistencePort dishPersistencePort;
     private final IRestaurantPersistencePort restaurantPersistencePort;
     private final IAuthenticatedUserPort authenticatedUserPort;
-    private final ITraceabilityPort traceabilityPort;
+    private final OrderStatusChangeRecorder orderStatusChangeRecorder;
     private final Clock clock;
 
     public CreateOrderUseCase(IOrderPersistencePort orderPersistencePort,
                               IDishPersistencePort dishPersistencePort,
                               IRestaurantPersistencePort restaurantPersistencePort,
                               IAuthenticatedUserPort authenticatedUserPort,
-                              ITraceabilityPort traceabilityPort,
+                              OrderStatusChangeRecorder orderStatusChangeRecorder,
                               Clock clock) {
         this.orderPersistencePort = orderPersistencePort;
         this.dishPersistencePort = dishPersistencePort;
         this.restaurantPersistencePort = restaurantPersistencePort;
         this.authenticatedUserPort = authenticatedUserPort;
-        this.traceabilityPort = traceabilityPort;
+        this.orderStatusChangeRecorder = orderStatusChangeRecorder;
         this.clock = clock;
     }
 
@@ -53,8 +52,7 @@ public class CreateOrderUseCase implements ICreateOrderServicePort {
 
         order.place(customerId, LocalDateTime.now(clock));
         Order placed = orderPersistencePort.saveOrder(order);
-        traceabilityPort.registerStatusChange(OrderStatusChange.of(placed, null, null,
-                placed.getCreatedAt().atZone(clock.getZone()).toInstant()));
+        orderStatusChangeRecorder.recordCreation(placed);
         return placed;
     }
 

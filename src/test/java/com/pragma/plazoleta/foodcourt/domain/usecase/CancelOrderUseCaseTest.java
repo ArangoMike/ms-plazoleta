@@ -6,10 +6,9 @@ import com.pragma.plazoleta.foodcourt.domain.exception.OrderNotFromCustomerExcep
 import com.pragma.plazoleta.foodcourt.domain.model.Order;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderDish;
 import com.pragma.plazoleta.foodcourt.domain.model.OrderStatus;
-import com.pragma.plazoleta.foodcourt.domain.model.OrderStatusChange;
+import com.pragma.plazoleta.foodcourt.domain.service.OrderStatusChangeRecorder;
 import com.pragma.plazoleta.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.plazoleta.foodcourt.domain.spi.IOrderPersistencePort;
-import com.pragma.plazoleta.foodcourt.domain.spi.ITraceabilityPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,10 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
-import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,20 +38,18 @@ class CancelOrderUseCaseTest {
 
     private static final Long CUSTOMER_ID = 7L;
     private static final Long ORDER_ID = 1L;
-    private static final ZoneId ZONE = ZoneId.of("America/Bogota");
-    private static final Instant NOW = Instant.parse("2026-12-19T17:00:00Z");
 
     @Mock
     private IOrderPersistencePort orderPersistencePort;
     @Mock
     private IAuthenticatedUserPort authenticatedUserPort;
     @Mock
-    private ITraceabilityPort traceabilityPort;
+    private OrderStatusChangeRecorder orderStatusChangeRecorder;
     private CancelOrderUseCase cancelOrderUseCase;
 
     @BeforeEach
     void setUp() {
-        cancelOrderUseCase = new CancelOrderUseCase(orderPersistencePort, authenticatedUserPort, traceabilityPort, Clock.fixed(NOW, ZONE));
+        cancelOrderUseCase = new CancelOrderUseCase(orderPersistencePort, authenticatedUserPort, orderStatusChangeRecorder);
         when(authenticatedUserPort.getCurrentUserId()).thenReturn(CUSTOMER_ID);
     }
 
@@ -69,8 +63,7 @@ class CancelOrderUseCaseTest {
 
         assertSame(order, result);
         assertEquals(OrderStatus.CANCELLED, result.getStatus());
-        verify(traceabilityPort).registerStatusChange(new OrderStatusChange(ORDER_ID, CUSTOMER_ID, 10L,
-                null, OrderStatus.PENDING, OrderStatus.CANCELLED, NOW));
+        verify(orderStatusChangeRecorder).record(order, OrderStatus.PENDING, null);
     }
 
     @Test
@@ -107,7 +100,7 @@ class CancelOrderUseCaseTest {
         when(orderPersistencePort.cancelIfPending(ORDER_ID, CUSTOMER_ID)).thenReturn(false);
 
         assertThrows(OrderCannotBeCancelledException.class, () -> cancelOrderUseCase.cancelOrder(ORDER_ID));
-        verify(traceabilityPort, never()).registerStatusChange(any());
+        verify(orderStatusChangeRecorder, never()).record(any(), any(), any());
     }
 
     private Order order(Long customerId, OrderStatus status) {
